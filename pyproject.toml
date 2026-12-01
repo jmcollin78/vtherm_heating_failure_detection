@@ -6,4 +6,12 @@ requires-python = ">=3.13"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-asyncio_mode = "auto"
+
+[tool.pyright]
+include = ["custom_components", "tests"]
+pythonVersion = "3.13"
+
+# Unit tests assert on the manager's internal tracking fields on purpose.
+[[tool.pyright.executionEnvironments]]
+root = "."
+reportPrivateUsage = "none"
