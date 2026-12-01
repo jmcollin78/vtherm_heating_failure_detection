@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -20,6 +21,10 @@ from .const import (
     CONF_ENABLED,
     CONF_HEATING_PERCENT_THRESHOLD,
     CONF_TEMPERATURE_DELTA,
+    DEFAULT_COOLING_PERCENT_THRESHOLD,
+    DEFAULT_DELAY_MINUTES,
+    DEFAULT_HEATING_PERCENT_THRESHOLD,
+    DEFAULT_TEMPERATURE_DELTA,
     DOMAIN,
     FAILURE_TYPE_COOLING,
     FAILURE_TYPE_HEATING,
@@ -31,6 +36,33 @@ from .models import effective_config
 
 _LOGGER = get_vtherm_logger(__name__)
 
+# Modes for which the detection algorithm is evaluated (see design decision 1).
+DETECTION_HVAC_MODES = frozenset({"heat", "cool"})
+
+
+@dataclass
+class _FailureTracking:
+    """State of one failure-type tracking period."""
+
+    started_at: datetime | None = None
+    baseline_temperature: float | None = None
+    last_measured_at: datetime | None = None
+    is_tracking: bool = False
+
+    def start(self, now: datetime, temperature: float) -> None:
+        """Begin a new tracking period from the given instant and temperature."""
+        self.started_at = now
+        self.baseline_temperature = temperature
+        self.last_measured_at = now
+        self.is_tracking = True
+
+    def clear(self) -> None:
+        """Abandon the current tracking period."""
+        self.started_at = None
+        self.baseline_temperature = None
+        self.last_measured_at = None
+        self.is_tracking = False
+
 
 class HeatingFailureManager:
     """Detect insufficient temperature response to heating or cooling output."""
@@ -39,16 +71,15 @@ class HeatingFailureManager:
         self._thermostat = thermostat
         self._hass = hass
         self._configured = False
-        self._heating_threshold = 0.8
-        self._cooling_threshold = 0.0
-        self._delay_minutes = 30
-        self._temperature_delta = 0.0
+        self._heating_threshold = DEFAULT_HEATING_PERCENT_THRESHOLD
+        self._cooling_threshold = DEFAULT_COOLING_PERCENT_THRESHOLD
+        self._delay_minutes = DEFAULT_DELAY_MINUTES
+        self._temperature_delta = DEFAULT_TEMPERATURE_DELTA
         self._template: Template | None = None
         self._heating_state = STATE_UNAVAILABLE
         self._cooling_state = STATE_UNAVAILABLE
-        self._baseline_temperature: float | None = None
-        self._high_power_started: datetime | None = None
-        self._zero_power_started: datetime | None = None
+        self._heating_tracking = _FailureTracking()
+        self._cooling_tracking = _FailureTracking()
         self._listeners: list[CALLBACK_TYPE] = []
 
     @property
@@ -94,6 +125,8 @@ class HeatingFailureManager:
             self._configured = False
             self._heating_state = STATE_UNAVAILABLE
             self._cooling_state = STATE_UNAVAILABLE
+            self._heating_tracking.clear()
+            self._cooling_tracking.clear()
             self._hass.data.get(DOMAIN, {}).get("managers", {}).pop(
                 self._thermostat.unique_id, None
             )
@@ -107,6 +140,8 @@ class HeatingFailureManager:
         self._template = Template(template, self._hass) if template else None
         self._heating_state = STATE_UNKNOWN
         self._cooling_state = STATE_UNKNOWN
+        self._heating_tracking.clear()
+        self._cooling_tracking.clear()
         self._hass.data.setdefault(DOMAIN, {}).setdefault("managers", {})[
             self._thermostat.unique_id
         ] = self
@@ -137,7 +172,7 @@ class HeatingFailureManager:
             return False
         if str(self._thermostat.requested_hvac_mode).lower() == "off":
             was_detected = self.is_failure_detected
-            self._reset(STATE_OFF)
+            self._reset_all(STATE_OFF)
             if was_detected:
                 self._publish_update()
             return False
@@ -160,7 +195,7 @@ class HeatingFailureManager:
                     0.0,
                     now_temperature,
                 )
-            self._reset(STATE_OFF)
+            self._reset_all(STATE_OFF)
             self._publish_update()
             return False
 
@@ -170,7 +205,7 @@ class HeatingFailureManager:
         if temperature is None or on_percent is None:
             return False
 
-        if str(self._thermostat.vtherm_hvac_mode).lower() == "heat":
+        if str(self._thermostat.vtherm_hvac_mode).lower() in DETECTION_HVAC_MODES:
             self._check_heating(now, temperature, on_percent)
             self._check_cooling(now, temperature, on_percent)
         if self._heating_state == STATE_UNKNOWN:
@@ -180,44 +215,75 @@ class HeatingFailureManager:
         self._publish_update()
         return self.is_failure_detected
 
-    def _check_heating(self, now: datetime, temperature: float, on_percent: float) -> None:
+    def _check_heating(
+        self, now: datetime, temperature: float, on_percent: float
+    ) -> None:
+        tracking = self._heating_tracking
         if on_percent < self._heating_threshold:
-            if self._high_power_started is not None and self._heating_state == STATE_ON:
-                self._set_state(FAILURE_TYPE_HEATING, STATE_OFF, on_percent, 0.0, temperature)
-            self._high_power_started = None
+            if tracking.is_tracking and self._heating_state == STATE_ON:
+                self._set_state(
+                    FAILURE_TYPE_HEATING, STATE_OFF, on_percent, 0.0, temperature
+                )
+            tracking.clear()
             return
-        if self._high_power_started is None:
-            self._high_power_started, self._baseline_temperature = now, temperature
+        if not tracking.is_tracking:
+            tracking.start(now, temperature)
             return
-        if now - self._high_power_started < timedelta(minutes=self._delay_minutes):
+        tracking.last_measured_at = now
+        if now - tracking.started_at < timedelta(minutes=self._delay_minutes):
             return
-        difference = temperature - (self._baseline_temperature or temperature)
+        difference = temperature - (tracking.baseline_temperature or temperature)
         if difference < self._temperature_delta:
-            self._set_state(FAILURE_TYPE_HEATING, STATE_ON, on_percent, difference, temperature)
+            self._set_state(
+                FAILURE_TYPE_HEATING, STATE_ON, on_percent, difference, temperature
+            )
         else:
-            self._set_state(FAILURE_TYPE_HEATING, STATE_OFF, on_percent, difference, temperature)
-            self._high_power_started, self._baseline_temperature = now, temperature
+            self._set_state(
+                FAILURE_TYPE_HEATING, STATE_OFF, on_percent, difference, temperature
+            )
+            tracking.start(now, temperature)
 
-    def _check_cooling(self, now: datetime, temperature: float, on_percent: float) -> None:
+    def _check_cooling(
+        self, now: datetime, temperature: float, on_percent: float
+    ) -> None:
+        tracking = self._cooling_tracking
         if on_percent > self._cooling_threshold:
-            if self._zero_power_started is not None and self._cooling_state == STATE_ON:
-                self._set_state(FAILURE_TYPE_COOLING, STATE_OFF, on_percent, 0.0, temperature)
-            self._zero_power_started = None
+            if tracking.is_tracking and self._cooling_state == STATE_ON:
+                self._set_state(
+                    FAILURE_TYPE_COOLING, STATE_OFF, on_percent, 0.0, temperature
+                )
+            tracking.clear()
             return
-        if self._zero_power_started is None:
-            self._zero_power_started, self._baseline_temperature = now, temperature
+        if not tracking.is_tracking:
+            tracking.start(now, temperature)
             return
-        if now - self._zero_power_started < timedelta(minutes=self._delay_minutes):
+        tracking.last_measured_at = now
+        if now - tracking.started_at < timedelta(minutes=self._delay_minutes):
             return
-        difference = temperature - (self._baseline_temperature or temperature)
+        difference = temperature - (tracking.baseline_temperature or temperature)
         if difference > self._temperature_delta:
-            self._set_state(FAILURE_TYPE_COOLING, STATE_ON, on_percent, difference, temperature)
+            self._set_state(
+                FAILURE_TYPE_COOLING, STATE_ON, on_percent, difference, temperature
+            )
         else:
-            self._set_state(FAILURE_TYPE_COOLING, STATE_OFF, on_percent, difference, temperature)
-            self._zero_power_started, self._baseline_temperature = now, temperature
+            self._set_state(
+                FAILURE_TYPE_COOLING, STATE_OFF, on_percent, difference, temperature
+            )
+            tracking.start(now, temperature)
 
-    def _set_state(self, failure_type: str, state: str, on_percent: float, difference: float, temperature: float) -> None:
-        attribute = "_heating_state" if failure_type == FAILURE_TYPE_HEATING else "_cooling_state"
+    def _set_state(
+        self,
+        failure_type: str,
+        state: str,
+        on_percent: float,
+        difference: float,
+        temperature: float,
+    ) -> None:
+        attribute = (
+            "_heating_state"
+            if failure_type == FAILURE_TYPE_HEATING
+            else "_cooling_state"
+        )
         old_state = getattr(self, attribute)
         if old_state == state:
             return
@@ -244,20 +310,50 @@ class HeatingFailureManager:
         event = f"{failure_type}_failure_{'start' if state == STATE_ON else 'end'}"
         self._send_event(event, failure_type, on_percent, difference, temperature)
 
-    def _send_event(self, event: str, failure_type: str, on_percent: float, difference: float, temperature: float) -> None:
-        diagnosis = self._diagnose(failure_type) if event.endswith("start") else self._empty_diagnosis()
-        write_event_log(_LOGGER, self._thermostat, f"{failure_type.title()} failure {event.rsplit('_', 1)[-1]}: on_percent={on_percent * 100:.0f}%")
-        self._thermostat.send_event(EventType.HEATING_FAILURE_EVENT, {
-            "type": event, "failure_type": failure_type, "on_percent": on_percent,
-            "temperature_difference": difference, "current_temp": temperature,
-            "target_temp": self._thermostat.target_temperature,
-            "threshold": self._heating_threshold if failure_type == FAILURE_TYPE_HEATING else self._cooling_threshold,
-            "detection_delay_min": self._delay_minutes,
-            "is_enabled_by_template": self._is_template_enabled(), **diagnosis,
-        })
+    def _send_event(
+        self,
+        event: str,
+        failure_type: str,
+        on_percent: float,
+        difference: float,
+        temperature: float,
+    ) -> None:
+        diagnosis = (
+            self._diagnose(failure_type)
+            if event.endswith("start")
+            else self._empty_diagnosis()
+        )
+        write_event_log(
+            _LOGGER,
+            self._thermostat,
+            f"{failure_type.title()} failure {event.rsplit('_', 1)[-1]}: on_percent={on_percent * 100:.0f}%",
+        )
+        self._thermostat.send_event(
+            EventType.HEATING_FAILURE_EVENT,
+            {
+                "type": event,
+                "failure_type": failure_type,
+                "on_percent": on_percent,
+                "temperature_difference": difference,
+                "current_temp": temperature,
+                "target_temp": self._thermostat.target_temperature,
+                "threshold": (
+                    self._heating_threshold
+                    if failure_type == FAILURE_TYPE_HEATING
+                    else self._cooling_threshold
+                ),
+                "detection_delay_min": self._delay_minutes,
+                "is_enabled_by_template": self._is_template_enabled(),
+                **diagnosis,
+            },
+        )
 
     def _empty_diagnosis(self) -> dict[str, Any]:
-        return {"root_cause": "not_identified", "root_cause_entity_id": None, "root_cause_details": []}
+        return {
+            "root_cause": "not_identified",
+            "root_cause_entity_id": None,
+            "root_cause_details": [],
+        }
 
     def _diagnose(self, failure_type: str) -> dict[str, Any]:
         diagnosis = self._empty_diagnosis()
@@ -267,12 +363,32 @@ class HeatingFailureManager:
                 continue
             if valve.should_be_active == valve.is_active:
                 continue
-            kind = "valve_stuck_closed" if valve.should_be_active else "valve_stuck_open"
-            mismatches.append({"entity_id": valve.entity_id, "type": kind, "requested": "open" if valve.should_be_active else "closed", "actual": "closed" if valve.should_be_active else "open"})
+            kind = (
+                "valve_stuck_closed" if valve.should_be_active else "valve_stuck_open"
+            )
+            mismatches.append(
+                {
+                    "entity_id": valve.entity_id,
+                    "type": kind,
+                    "requested": "open" if valve.should_be_active else "closed",
+                    "actual": "closed" if valve.should_be_active else "open",
+                }
+            )
         if mismatches:
-            preferred = "valve_stuck_closed" if failure_type == FAILURE_TYPE_HEATING else "valve_stuck_open"
-            selected = next((item for item in mismatches if item["type"] == preferred), mismatches[0])
-            diagnosis.update(root_cause=selected["type"], root_cause_entity_id=selected["entity_id"], root_cause_details=mismatches)
+            preferred = (
+                "valve_stuck_closed"
+                if failure_type == FAILURE_TYPE_HEATING
+                else "valve_stuck_open"
+            )
+            selected = next(
+                (item for item in mismatches if item["type"] == preferred),
+                mismatches[0],
+            )
+            diagnosis.update(
+                root_cause=selected["type"],
+                root_cause_entity_id=selected["entity_id"],
+                root_cause_details=mismatches,
+            )
         return diagnosis
 
     def _is_template_enabled(self) -> bool:
@@ -286,17 +402,50 @@ class HeatingFailureManager:
                 return result.strip().lower() in {"true", "1", "yes", "on"}
             return bool(result)
         except TemplateError:
-            _LOGGER.warning("%s - activation template failed; detection remains enabled", self._thermostat)
+            _LOGGER.warning(
+                "%s - activation template failed; detection remains enabled",
+                self._thermostat,
+            )
             return True
 
-    def _reset(self, state: str) -> None:
-        self._high_power_started = self._zero_power_started = None
-        self._baseline_temperature = None
-        self._heating_state = self._cooling_state = state
+    def _reset(self, failure_type: str, state: str) -> None:
+        """Abandon the tracking period of one failure type and reset its state."""
+        if failure_type == FAILURE_TYPE_HEATING:
+            self._heating_tracking.clear()
+            self._heating_state = state
+        else:
+            self._cooling_tracking.clear()
+            self._cooling_state = state
 
-    def _tracking_info(self, start_time: datetime | None) -> dict[str, Any]:
-        """Return the historical diagnostic tracking attributes."""
-        if start_time is None:
+    def _reset_all(self, state: str) -> None:
+        """Abandon both tracking periods and clear an active failure with an end event."""
+        if self._heating_state == STATE_ON:
+            self._set_state(
+                FAILURE_TYPE_HEATING,
+                STATE_OFF,
+                self._thermostat.on_percent or 0.0,
+                0.0,
+                self._thermostat.current_temperature or 0.0,
+            )
+        if self._cooling_state == STATE_ON:
+            self._set_state(
+                FAILURE_TYPE_COOLING,
+                STATE_OFF,
+                self._thermostat.on_percent or 0.0,
+                0.0,
+                self._thermostat.current_temperature or 0.0,
+            )
+        self._reset(FAILURE_TYPE_HEATING, state)
+        self._reset(FAILURE_TYPE_COOLING, state)
+
+    def _tracking_info(self, failure_type: str) -> dict[str, Any]:
+        """Return the tracking attributes of the requested failure type."""
+        tracking = (
+            self._heating_tracking
+            if failure_type == FAILURE_TYPE_HEATING
+            else self._cooling_tracking
+        )
+        if not tracking.is_tracking or tracking.started_at is None:
             return {
                 "is_tracking": False,
                 "initial_temperature": None,
@@ -305,19 +454,25 @@ class HeatingFailureManager:
                 "elapsed_time_min": None,
             }
 
-        elapsed_minutes = (self._thermostat.now - start_time).total_seconds() / 60
+        elapsed_minutes = (
+            self._thermostat.now - tracking.started_at
+        ).total_seconds() / 60
         return {
             "is_tracking": True,
-            "initial_temperature": self._baseline_temperature,
+            "initial_temperature": tracking.baseline_temperature,
             "current_temperature": self._thermostat.current_temperature,
-            "remaining_time_min": round(max(0, self._delay_minutes - elapsed_minutes), 1),
+            "remaining_time_min": round(
+                max(0, self._delay_minutes - elapsed_minutes), 1
+            ),
             "elapsed_time_min": round(elapsed_minutes, 1),
         }
 
     def _publish_update(self) -> None:
         self._thermostat.update_custom_attributes()
         self._thermostat.async_write_ha_state()
-        async_dispatcher_send(self._hass, SIGNAL_MANAGER_UPDATED, self._thermostat.unique_id)
+        async_dispatcher_send(
+            self._hass, SIGNAL_MANAGER_UPDATED, self._thermostat.unique_id
+        )
 
     def add_custom_attributes(self, attributes: dict[str, Any]) -> None:
         """Add the historical public attribute structure to the climate entity."""
@@ -339,8 +494,8 @@ class HeatingFailureManager:
                     self._template.template if self._template is not None else None
                 ),
                 "is_detection_enabled_by_template": self._is_template_enabled(),
-                "heating_tracking": self._tracking_info(self._high_power_started),
-                "cooling_tracking": self._tracking_info(self._zero_power_started),
+                "heating_tracking": self._tracking_info(FAILURE_TYPE_HEATING),
+                "cooling_tracking": self._tracking_info(FAILURE_TYPE_COOLING),
                 "root_cause": diagnosis.get("root_cause"),
                 "root_cause_entity_id": diagnosis.get("root_cause_entity_id"),
             }

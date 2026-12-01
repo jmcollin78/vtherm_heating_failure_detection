@@ -1,11 +1,35 @@
 {
     "config": {
         "step": {
+            "global": {
+                "title": "Zentrale Heizungsstörungseinstellungen importieren",
+                "description": "Überprüfen Sie die aus der zentralen Versatile Thermostat-Konfiguration importierten Werte, bevor Sie die Plugin-Standardwerte erstellen.",
+                "data": {
+                    "enabled": "Erkennung aktivieren",
+                    "heating_percent_threshold": "Heizschwelle",
+                    "cooling_percent_threshold": "Kühlschwelle",
+                    "temperature_delta": "Minimal erwartete Temperaturänderung",
+                    "delay_minutes": "Erkennungszeit (Minuten)",
+                    "activation_template": "Aktivierungsvorlage"
+                }
+            },
             "thermostat": {
                 "title": "Erkennung von Heizungsstörungen",
                 "description": "Konfigurieren Sie Standardwerte oder wählen Sie einen Versatile Thermostat.",
                 "data": {
                     "target_entity": "Versatile Thermostat",
+                    "enabled": "Erkennung aktivieren",
+                    "heating_percent_threshold": "Heizschwelle",
+                    "cooling_percent_threshold": "Kühlschwelle",
+                    "temperature_delta": "Minimal erwartete Temperaturänderung",
+                    "delay_minutes": "Erkennungszeit (Minuten)",
+                    "activation_template": "Aktivierungsvorlage"
+                }
+            },
+            "thermostat_options": {
+                "title": "Thermostat-Heizungsstörungseinstellungen importieren",
+                "description": "Überprüfen Sie die aus dem ausgewählten Versatile Thermostat importierten Werte, bevor Sie dessen Plugin-Konfiguration erstellen.",
+                "data": {
                     "enabled": "Erkennung aktivieren",
                     "heating_percent_threshold": "Heizschwelle",
                     "cooling_percent_threshold": "Kühlschwelle",
@@ -28,6 +52,13 @@
         },
         "error": {
             "already_configured": "Dieser Thermostat hat bereits eine eigene Konfiguration."
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "heating_failure_state": {
+                "name": "Heizungsstörungsstatus"
+            }
         }
     }
 }

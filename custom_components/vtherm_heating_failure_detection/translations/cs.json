@@ -1,11 +1,35 @@
 {
     "config": {
         "step": {
+            "global": {
+                "title": "Importovat centrální nastavení poruchy vytápění",
+                "description": "Zkontrolujte hodnoty importované z centrální konfigurace Versatile Thermostat před vytvořením výchozích hodnot pluginu.",
+                "data": {
+                    "enabled": "Povolit detekci",
+                    "heating_percent_threshold": "Prahová hodnota vytápění",
+                    "cooling_percent_threshold": "Prahová hodnota chlazení",
+                    "temperature_delta": "Minimální očekávaná změna teploty",
+                    "delay_minutes": "Doba detekce (minuty)",
+                    "activation_template": "Aktivační šablona"
+                }
+            },
             "thermostat": {
                 "title": "Detekce poruchy vytápění",
                 "description": "Nastavte výchozí hodnoty nebo vyberte Versatile Thermostat.",
                 "data": {
                     "target_entity": "Versatile Thermostat",
+                    "enabled": "Povolit detekci",
+                    "heating_percent_threshold": "Prahová hodnota vytápění",
+                    "cooling_percent_threshold": "Prahová hodnota chlazení",
+                    "temperature_delta": "Minimální očekávaná změna teploty",
+                    "delay_minutes": "Doba detekce (minuty)",
+                    "activation_template": "Aktivační šablona"
+                }
+            },
+            "thermostat_options": {
+                "title": "Importovat nastavení poruchy termostatu",
+                "description": "Zkontrolujte hodnoty importované z vybraného Versatile Thermostat před vytvořením jeho vlastního nastavení pluginu.",
+                "data": {
                     "enabled": "Povolit detekci",
                     "heating_percent_threshold": "Prahová hodnota vytápění",
                     "cooling_percent_threshold": "Prahová hodnota chlazení",
@@ -28,6 +52,13 @@
         },
         "error": {
             "already_configured": "Tento termostat již má vlastní nastavení."
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "heating_failure_state": {
+                "name": "Stav poruchy vytápění"
+            }
         }
     }
 }

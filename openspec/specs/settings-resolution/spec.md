@@ -94,7 +94,4 @@ La configuration exposée dans les attributs d'état SHALL omettre `activation_t
 
 Comportements constatés dans le code au moment de la rétro-ingénierie, non couverts par les exigences ci-dessus :
 
-- `HeatingFailureManager.__init__` initialise `0.8` / `0.0` / `30` / `0.0`, valeurs différentes des défauts de `const.py` (`0.9` / `0.0` / `15` / `0.5`). Ces valeurs d'attributs ne sont visibles avant `post_init`, qui les remplace dès qu'une configuration effective existe.
-- `README.md` et `README-fr.md` documentent `1.0` / `0.0` / `0.0` / `30` pour ces quatre réglages, ce qui diverge des défauts du code.
-- Les valeurs par défaut du core Versatile Thermostat sont `0.9` / `0.0` / `15` / `0.5`, identiques à `const.py`.
 - La conversion des clés héritées lit `entry_infos` fourni par Versatile Thermostat et non les options propres du plugin ; l'origine exacte de cette structure n'est pas vérifiée par un test.

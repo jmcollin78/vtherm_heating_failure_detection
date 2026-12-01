@@ -76,6 +76,4 @@ Le manifeste SHALL déclarer la dépendance `versatile_thermostat`, la dépendan
 
 ## Known Gaps
 
-- `README.md` et `README-fr.md` indiquent `vtherm_api` `0.4.0` ou supérieur, alors que `manifest.json` et `requirements_test.txt` exigent `>=0.5.0`.
-- `manifest.json` déclare `"version": "0.1.0"` alors que `hacs.json`, `pyproject.toml` et les tags Git les plus récents indiquent `0.2.1` ; la version du manifeste n'est pas alignée sur la version publiée.
 - `async_setup` enregistre la factory avant que `versatile_thermostat` ne soit garanti chargé ; l'échec silencieux quand l'API est absente n'est rattrapé que par les appels ultérieurs de `async_setup_entry`.

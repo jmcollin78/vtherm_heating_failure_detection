@@ -89,5 +89,4 @@ Lorsqu'une panne est active, l'attribut de gestionnaire SHALL exposer la cause r
 ## Known Gaps
 
 - Le diagnostic est recalculé à chaque écriture d'état et à chaque construction d'événement : l'état des vannes est lu plusieurs fois par cycle sans mise en cache.
-- `heating_tracking` et `cooling_tracking` lisent la même température de référence ; tant que cette référence est partagée par les deux types de panne, le suivi de l'un peut afficher la référence de l'autre.
 - L'attribut `is_detection_enabled_by_template` réévalue le template à chaque lecture, y compris pendant la construction des attributs.

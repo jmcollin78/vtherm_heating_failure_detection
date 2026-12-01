@@ -1,6 +1,6 @@
 # VTherm Heating Failure Detection
 
-[Lire cette documentation en français](README.md)
+[Lire cette documentation en français](README-fr.md)
 
 Home Assistant plugin for heating and cooling failure detection with [Versatile Thermostat](https://github.com/jmcollin/versatile_thermostat).
 
@@ -13,6 +13,7 @@ The plugin creates a `heating_failure_detection` manager for every VTherm with a
 - A **heating failure** is detected when requested power is at or above the heating threshold for the configured delay, without sufficient temperature increase.
 - A **cooling failure** is detected when requested power is at or below the cooling threshold for the configured delay while the temperature continues to rise.
 - Detection is inactive when the VTherm is off, has no proportional algorithm, or when the activation template evaluates to false.
+- Both heating and cooling failures are evaluated in the `heat` and `cool` HVAC modes. In `heat` mode, a cooling failure catches a parasitic heat gain while the thermostat asks for heat; in `cool` mode, the same logic detects a cooling system that fails to lower the temperature.
 - When Versatile Thermostat provides valve diagnostics, the event also reports a valve that may be stuck open or closed.
 
 Power thresholds are fractions between `0` and `1`: `0.80` means `80%` and `1.0` means `100%`.
@@ -21,7 +22,7 @@ Power thresholds are fractions between `0` and `1`: `0.80` means `80%` and `1.0`
 
 - Home Assistant with [Versatile Thermostat](https://github.com/jmcollin/versatile_thermostat) installed and configured.
 - A VTherm using a proportional algorithm.
-- `vtherm_api` version `0.4.0` or later.
+- `vtherm_api` version `0.13.1` or later.
 
 The plugin depends on the `versatile_thermostat` integration and does not control equipment. It observes VTherm state and reports anomalies.
 
@@ -46,14 +47,14 @@ The plugin depends on the `versatile_thermostat` integration and does not contro
 
 The first entry is the **global** entry: it defines defaults for every VTherm. Add another integration entry and select a thermostat to create a **per-thermostat override**. Its values replace global settings for that VTherm only.
 
-| Option | Description | Default |
-| --- | --- | --- |
-| Enable detection | Enables or disables the detection manager. | Enabled |
-| Heating threshold | Minimum requested power at which insufficient temperature rise is considered. | `1.0` |
-| Cooling threshold | Maximum requested power below which temperature rise may indicate an anomaly. | `0.0` |
-| Minimum expected temperature change | Minimum temperature increase expected during the detection delay. | `0.0` |
-| Detection delay | Duration in minutes for which the condition must persist. | `30` |
-| Activation template | Home Assistant template that must return `true`, `1`, `yes`, or `on` to enable detection. | Empty, therefore enabled |
+| Option                              | Description                                                                               | Default                  |
+| ----------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------ |
+| Enable detection                    | Enables or disables the detection manager.                                                | Enabled                  |
+| Heating threshold                   | Minimum requested power at which insufficient temperature rise is considered.             | `0.9`                    |
+| Cooling threshold                   | Maximum requested power below which temperature rise may indicate an anomaly.             | `0.0`                    |
+| Minimum expected temperature change | Minimum temperature increase expected during the detection delay.                         | `0.5`                    |
+| Detection delay                     | Duration in minutes for which the condition must persist.                                 | `15`                     |
+| Activation template                 | Home Assistant template that must return `true`, `1`, `yes`, or `on` to enable detection. | Empty, therefore enabled |
 
 Example template to monitor only while someone is home:
 
@@ -104,6 +105,10 @@ mode: single
 ## Limitations
 
 Detection reports an abnormal thermal response; it cannot by itself confirm the cause of a failure. Check equipment, temperature sensors, target temperature, and heating delay before taking action.
+
+## Languages
+
+The configuration forms and the binary sensor name are translated into English (`en`), French (`fr`), German (`de`), Czech (`cs`) and Polish (`pl`). Missing translations fall back to English.
 
 ## Development
 

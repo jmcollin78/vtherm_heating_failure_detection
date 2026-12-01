@@ -108,7 +108,4 @@ Les seuils de puissance SHALL être des fractions de `0` à `1`, `0.80` correspo
 
 ## Known Gaps
 
-- Le suivi de chauffage et celui de refroidissement partagent la même variable de température de référence et la même remise à zéro. Démarrer le suivi d'un type écrase la référence de l'autre, et `_reset` remet les deux états à une valeur identique alors que les deux pannes peuvent être actives simultanément.
-- `refresh_state` n'exécute les contrôles chauffage et refroidissement que si le mode HVAC effectif du VTherm vaut `heat`. En mode `cool`, aucune des deux détections n'est évaluée, ce qui contredit la détection de panne de refroidissement décrite ci-dessus.
-- `HeatingFailureManager.__init__` initialise les seuils à `0.8`, `0.0`, `0.0` et `30` : ces valeurs ne correspondent ni aux défauts de `const.py` ni à la documentation, et ne sont écrasées qu'à l'appel de `post_init`.
-- Seuls deux tests couvrent l'algorithme (`test_detects_and_clears_heating_failure`, `test_disabled_hvac_resets_detection`). Aucun test ne couvre la panne de refroidissement, le redémarrage du suivi après une progression suffisante, ni le cas de mesures indisponibles.
+- Aucun écart connu restant sur l'algorithme de détection : les écarts historiques (référence de température partagée, garde de mode limitée à `heat`, valeurs par défaut codées en dur, couverture de test insuffisante) ont été corrigés.

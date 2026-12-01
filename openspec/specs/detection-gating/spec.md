@@ -77,4 +77,3 @@ Lorsque le thermostat redémarre ou que le template redevient vrai, la détectio
 ## Known Gaps
 
 - L'état `is_enabled_by_template` publié dans les événements et les attributs appelle de nouveau le template à chaque lecture ; un template coûteux ou à effet de bord est donc évalué plusieurs fois par cycle.
-- `refresh_state` n'évalue le mode HVAC effectif qu'au travers de la valeur `heat` : en mode `cool` la détection est de fait suspendue sans que cette règle soit explicite dans le code ni dans la documentation.

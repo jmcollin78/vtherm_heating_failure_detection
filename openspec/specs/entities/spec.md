@@ -84,7 +84,5 @@ Le nom du capteur SHALL provenir des traductions sous la clé `heating_failure_s
 
 ## Known Gaps
 
-- Les catalogues `cs.json`, `de.json` et `pl.json` ne contiennent ni l'étape `global`, ni l'étape `thermostat_options`, ni la clé `entity.binary_sensor.heating_failure_state`. En tchèque, en allemand et en polonais, le premier formulaire et le nom du capteur s'affichent donc avec les libellés anglais de repli, et les étapes de migration n'ont aucune traduction.
-- `README.md` et `README-fr.md` annoncent quatre langues (`en`, `fr`, `de`, `cs`), alors que le dossier contient cinq catalogues et que `pl` n'est documenté nulle part.
 - `_async_take_legacy_entity_id` supprime une entrée de registre du domaine `versatile_thermostat` : une réinstallation de Versatile Thermostat après cette opération ne recréera pas le capteur historique, et l'utilisateur perd l'historique associé.
 - La création d'un capteur pour un thermostat ajouté après l'entrée globale ne survient qu'au rechargement de l'entrée globale : le chargement de la nouvelle entrée Versatile Thermostat ne suffit pas.
