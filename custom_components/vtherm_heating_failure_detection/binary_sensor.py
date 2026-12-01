@@ -15,9 +15,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceInfo
 from vtherm_api.log_collector import get_vtherm_logger
 
+from .config_store import thermostat_entry, thermostat_unique_ids
 from .const import CONF_VTHERM_UNIQUE_ID, DOMAIN, SIGNAL_MANAGER_UPDATED
 
 _LOGGER = get_vtherm_logger(__name__)
@@ -55,11 +55,11 @@ def _async_vtherm_device_id(
 
     The entity registry is the direct route: a VTherm climate entity is
     registered under ``(climate, versatile_thermostat, <unique id>)`` and points
-    at its device. The config entry is the fallback, for a thermostat whose
-    climate entity is not registered, or registered under another unique id than
-    the one the config entry carries: the device is then found from the entry
-    the thermostat is loaded with. Returning ``None`` is what makes the sensor
-    created without a device link, so both routes are tried before giving up.
+    at its device. The thermostat's config entry is the fallback, for a
+    thermostat whose climate entity is registered without a device link: the
+    entry is then found from the same identity, and its device is used instead.
+    Returning ``None`` is what makes the sensor created without a device link,
+    so both routes are tried before giving up.
     """
     registry = er.async_get(hass)
     climate_entity_id = registry.async_get_entity_id(
@@ -70,37 +70,64 @@ def _async_vtherm_device_id(
         if climate_entry is not None and climate_entry.device_id is not None:
             return climate_entry.device_id
 
-    thermostat_entry = _async_vtherm_config_entry(hass, thermostat_unique_id)
-    if thermostat_entry is None:
+    vtherm_config_entry = thermostat_entry(hass, thermostat_unique_id)
+    if vtherm_config_entry is None:
         return None
     devices = dr.async_entries_for_config_entry(
-        dr.async_get(hass), thermostat_entry.entry_id
+        dr.async_get(hass), vtherm_config_entry.entry_id
     )
     return devices[0].id if devices else None
 
 
-def _async_vtherm_config_entry(
+def _async_vtherm_device(
     hass: HomeAssistant, thermostat_unique_id: str
-) -> ConfigEntry | None:
-    """Return the config entry of a VTherm, matched on its unique id."""
-    for entry in hass.config_entries.async_entries(VT_DOMAIN):
-        if entry.unique_id == thermostat_unique_id:
-            return entry
-    return None
+) -> dr.DeviceEntry | None:
+    """Return the existing device of a VTherm, or ``None``.
 
-
-def _async_vtherm_device_info(
-    hass: HomeAssistant, thermostat_unique_id: str
-) -> DeviceInfo | None:
-    """Return DeviceInfo linking the plugin sensor to the VTherm device."""
+    A ``DeviceInfo`` cannot express this link: since Home Assistant 2026.8 a
+    device belongs to a single config entry, and ``DeviceInfo`` is always
+    resolved against the emitting entry. Describing the VTherm device with its
+    identifiers therefore creates a *second* device owned by this plugin, not a
+    link to the thermostat's own device. ``Entity.device_entry`` is the
+    supported way to join a device another integration owns: it is handed to
+    the entity registry unchanged, and the registry only checks that the device
+    exists.
+    """
     device_id = _async_vtherm_device_id(hass, thermostat_unique_id)
-    device = dr.async_get(hass).async_get(device_id) if device_id else None
-    if device is None:
+    if device_id is None:
         return None
-    return DeviceInfo(
-        identifiers=device.identifiers,
-        name=device.name_by_user or device.name,
-    )
+    return dr.async_get(hass).async_get(device_id)
+
+
+def _async_remove_orphan_devices(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove devices an earlier version duplicated from a thermostat.
+
+    Previous versions described the VTherm device by copying its identifiers into
+    a ``DeviceInfo``. Home Assistant resolves that description against the
+    emitting entry, so it created a second device owned by this plugin and put
+    the sensors on it. Now that the sensors link to the thermostat's own device,
+    those duplicates are empty. Only a device owned by this entry, carrying a
+    thermostat identifier and holding no entity at all is removed, so nothing a
+    user built on such a device is lost.
+    """
+    device_registry = dr.async_get(hass)
+    occupied = {
+        item.device_id
+        for item in er.async_get(hass).entities.values()
+        if item.device_id is not None
+    }
+    for device in dr.async_entries_for_config_entry(device_registry, entry.entry_id):
+        if not any(domain == VT_DOMAIN for domain, _ in device.identifiers):
+            continue
+        if device.id in occupied:
+            continue
+        device_registry.async_remove_device(device.id)
+        _LOGGER.debug(
+            "%s - removed the device %s this plugin had duplicated from a "
+            "thermostat",
+            DOMAIN,
+            device.id,
+        )
 
 
 def _async_take_legacy_entity_id(
@@ -142,9 +169,9 @@ async def async_setup_entry(
     else:
         covered = _covered_thermostats(hass)
         unique_ids = [
-            thermostat_entry.unique_id
-            for thermostat_entry in hass.config_entries.async_entries(VT_DOMAIN)
-            if thermostat_entry.unique_id and thermostat_entry.unique_id not in covered
+            identity
+            for identity in thermostat_unique_ids(hass)
+            if identity not in covered
         ]
     _LOGGER.debug(
         "%s - sensor setup for entry %s: %s thermostat(s) targeted %s",
@@ -159,7 +186,7 @@ async def async_setup_entry(
     for unique_id in unique_ids:
         sensor_unique_id = f"{unique_id}_heating_failure_state"
         device_id = _async_vtherm_device_id(hass, unique_id)
-        device_info = _async_vtherm_device_info(hass, unique_id)
+        device = _async_vtherm_device(hass, unique_id)
         legacy_entity_id = _async_take_legacy_entity_id(hass, unique_id)
         existing_entity_id = registry.async_get_entity_id(
             BINARY_SENSOR_DOMAIN, DOMAIN, sensor_unique_id
@@ -193,11 +220,12 @@ async def async_setup_entry(
                 hass,
                 unique_id,
                 legacy_entity_id,
-                device_info,
+                device,
             )
         )
     if entities:
         async_add_entities(entities)
+    _async_remove_orphan_devices(hass, entry)
 
 
 class HeatingFailureBinarySensor(BinarySensorEntity):
@@ -211,14 +239,17 @@ class HeatingFailureBinarySensor(BinarySensorEntity):
         hass: HomeAssistant,
         thermostat_unique_id: str,
         legacy_entity_id: str | None = None,
-        device_info: DeviceInfo | None = None,
+        device: dr.DeviceEntry | None = None,
     ) -> None:
         self._hass = hass
         self._thermostat_unique_id = thermostat_unique_id
         self._attr_unique_id = f"{thermostat_unique_id}_heating_failure_state"
         self._attr_translation_key = "heating_failure_state"
         self._attr_has_entity_name = True
-        self._attr_device_info = device_info
+        # Joining the thermostat's own device, which another integration owns,
+        # is done with ``device_entry``. A ``device_info`` would be resolved
+        # against this plugin's config entry and create a separate device.
+        self.device_entry = device
         self._legacy_object_id = (
             legacy_entity_id.removeprefix(f"{BINARY_SENSOR_DOMAIN}.")
             if legacy_entity_id is not None

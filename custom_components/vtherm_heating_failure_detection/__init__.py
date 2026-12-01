@@ -18,6 +18,8 @@ from .config_store import (
     entry_data,
     is_global_entry,
     read_legacy_values,
+    thermostat_entry,
+    thermostat_unique_ids,
 )
 from .const import (
     CONF_VTHERM_UNIQUE_ID,
@@ -28,7 +30,6 @@ from .const import (
     DOMAIN,
     PLATFORMS,
     STATIC_URL,
-    THERMOSTAT_DOMAIN,
     UI_BUNDLE_NAME,
     WWW_DIR,
 )
@@ -137,13 +138,16 @@ async def _reload_thermostats(
         if entry_data(entry).get(CONF_VTHERM_UNIQUE_ID)
     }
     tasks = []
-    for thermostat_entry in hass.config_entries.async_entries(THERMOSTAT_DOMAIN):
+    for identity in thermostat_unique_ids(hass):
         if target is not None:
-            if thermostat_entry.unique_id != target:
+            if identity != target:
                 continue
-        elif source_entry is not None and thermostat_entry.unique_id in covered:
+        elif source_entry is not None and identity in covered:
             continue
-        tasks.append(hass.config_entries.async_reload(thermostat_entry.entry_id))
+        entry_of_thermostat = thermostat_entry(hass, identity)
+        if entry_of_thermostat is None:
+            continue
+        tasks.append(hass.config_entries.async_reload(entry_of_thermostat.entry_id))
     if tasks:
         await asyncio.gather(*tasks)
 
@@ -163,10 +167,10 @@ async def reload_thermostat(
         True when at least one thermostat was reloaded.
     """
     if vtherm_uid is not None:
-        for thermostat_entry in hass.config_entries.async_entries(THERMOSTAT_DOMAIN):
-            if thermostat_entry.unique_id == vtherm_uid:
-                await hass.config_entries.async_reload(thermostat_entry.entry_id)
-                return True
+        entry_of_thermostat = thermostat_entry(hass, vtherm_uid)
+        if entry_of_thermostat is not None:
+            await hass.config_entries.async_reload(entry_of_thermostat.entry_id)
+            return True
         _LOGGER.debug(
             "%s - no thermostat entry matches %s, nothing to reload",
             DOMAIN,
@@ -179,11 +183,13 @@ async def reload_thermostat(
         for entry in hass.config_entries.async_entries(DOMAIN)
         if entry_data(entry).get(CONF_VTHERM_UNIQUE_ID)
     }
-    tasks = [
-        hass.config_entries.async_reload(thermostat_entry.entry_id)
-        for thermostat_entry in hass.config_entries.async_entries(THERMOSTAT_DOMAIN)
-        if thermostat_entry.unique_id not in covered
-    ]
+    tasks = []
+    for identity in thermostat_unique_ids(hass):
+        if identity in covered:
+            continue
+        entry_of_thermostat = thermostat_entry(hass, identity)
+        if entry_of_thermostat is not None:
+            tasks.append(hass.config_entries.async_reload(entry_of_thermostat.entry_id))
     if tasks:
         await asyncio.gather(*tasks)
     return bool(tasks)

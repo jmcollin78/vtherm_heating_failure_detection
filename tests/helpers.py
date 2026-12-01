@@ -18,6 +18,88 @@ from custom_components.vtherm_heating_failure_detection.const import (
 )
 
 
+class FakeEntityEntry:
+    """One row of the entity registry."""
+
+    def __init__(
+        self,
+        entity_id: str,
+        domain: str,
+        platform: str,
+        unique_id: str,
+        device_id: str | None = None,
+        config_entry_id: str | None = None,
+    ) -> None:
+        self.entity_id = entity_id
+        self.domain = domain
+        self.platform = platform
+        self.unique_id = unique_id
+        self.device_id = device_id
+        self.config_entry_id = config_entry_id
+
+
+class FakeEntityRegistryItems(dict):
+    """The entity collection of the registry, indexed by config entry.
+
+    Home Assistant indexes this collection by config entry, by device and by
+    label, and the module level ``async_entries_for_config_entry`` is a thin
+    wrapper over :meth:`get_entries_for_config_entry_id`. Modelling the
+    collection rather than the wrapper keeps every lookup of the integration
+    exercised against the real Home Assistant function.
+    """
+
+    def get_entries_for_config_entry_id(
+        self, config_entry_id: str
+    ) -> list[FakeEntityEntry]:
+        """Return the entities registered by one config entry."""
+        return [
+            entry for entry in self.values() if entry.config_entry_id == config_entry_id
+        ]
+
+
+class FakeEntityRegistry:
+    """The subset of the entity registry the integration reads and repairs.
+
+    The registry is indexed by config entry in Home Assistant, and that index is
+    how a thermostat is recognised: a Versatile Thermostat leaves its config
+    entry's ``unique_id`` empty and carries its identity on the climate entity it
+    registers instead. The double therefore answers that lookup, and a double
+    that could not would hide the defect it is meant to catch.
+    """
+
+    def __init__(self) -> None:
+        self.entities = FakeEntityRegistryItems()
+        self.updates: list[tuple[str, dict[str, Any]]] = []
+
+    def add(self, entry: FakeEntityEntry) -> FakeEntityEntry:
+        self.entities[entry.entity_id] = entry
+        return entry
+
+    def async_get_entity_id(
+        self, domain: str, platform: str, unique_id: str
+    ) -> str | None:
+        for entry in self.entities.values():
+            if (
+                entry.domain == domain
+                and entry.platform == platform
+                and entry.unique_id == unique_id
+            ):
+                return entry.entity_id
+        return None
+
+    def async_get(self, entity_id: str) -> FakeEntityEntry | None:
+        return self.entities.get(entity_id)
+
+    def async_update_entity(self, entity_id: str, **kwargs: Any) -> None:
+        self.updates.append((entity_id, kwargs))
+        for key, value in kwargs.items():
+            if key != "new_entity_id":
+                setattr(self.entities[entity_id], key, value)
+
+    def async_remove(self, entity_id: str) -> None:
+        self.entities.pop(entity_id, None)
+
+
 class FakeFlowManager:
     """The subset of the flow manager ``ConfigFlow`` helpers query.
 
@@ -112,14 +194,29 @@ class FakeConfigEntries:
         self.entries.append(entry)
         return entry
 
-    def add_thermostat_entry(self, unique_id: str) -> ConfigEntry:
-        """Add the config entry of a Versatile Thermostat."""
+    def add_thermostat_entry(
+        self, unique_id: str, config_entry_unique_id: str | None = None
+    ) -> ConfigEntry:
+        """Add the config entry of a Versatile Thermostat.
+
+        A real VTherm leaves ``ConfigEntry.unique_id`` empty: the identity of a
+        thermostat is the ``unique_id`` of the climate entity it registers, and
+        that value is the ``entry_id`` of its config entry. The double mirrors
+        that exactly, because a double that fills ``unique_id`` would let code
+        reading it pass here and fail on a real installation.
+
+        Args:
+            unique_id: The thermostat identity, carried as the entry ID.
+            config_entry_unique_id: Set only to cover a thermostat that does
+                fill ``unique_id``; left empty by every real VTherm.
+        """
         entry = ConfigEntry(
             domain=THERMOSTAT_DOMAIN,
             data={},
             options={},
             title=unique_id,
-            unique_id=unique_id,
+            entry_id=unique_id,
+            unique_id=config_entry_unique_id,
             source="user",
             minor_version=1,
             version=1,
@@ -158,6 +255,7 @@ class FakeHass:
         self.config_entries = FakeConfigEntries()
         self.states = FakeStates()
         self.config = FakeConfig()
+        self.entity_registry = FakeEntityRegistry()
         self.pending: list[Any] = []
         self.background: Any = None
 

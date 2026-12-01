@@ -166,6 +166,61 @@ def get_dedicated_entry(hass: Any, vtherm_uid: str) -> ConfigEntry | None:
     return dedicated_entry
 
 
+# ---------------------------------------------------------------------------
+# Thermostat identity
+# ---------------------------------------------------------------------------
+#
+# A Versatile Thermostat does not set ``ConfigEntry.unique_id``: its identity is
+# the ``unique_id`` of the ``climate`` entity it registers, and that value equals
+# the ``entry_id`` of the config entry owning it. Reading ``ConfigEntry.unique_id``
+# therefore finds nothing, which left the sensor platform with no thermostat to
+# watch and the reload helpers with nothing to reload. The two functions below
+# read the identity from where it actually lives, and every consumer goes
+# through them.
+
+
+def thermostat_unique_ids(hass: Any) -> list[str]:
+    """Return the identity of every Versatile Thermostat known to Home Assistant.
+
+    The entity registry is indexed by config entry, so this is one lookup per
+    thermostat rather than a scan of every registered entity. Disabled
+    thermostats are included: their sensor is created and stays inert until the
+    thermostat is enabled again, which is more useful than a sensor that appears
+    only after a reload.
+
+    The order is the config entries' order, and a thermostat registering more
+    than one climate entity is reported once.
+    """
+    registry = er.async_get(hass)
+    identities: list[str] = []
+    for vtherm_config_entry in hass.config_entries.async_entries(THERMOSTAT_DOMAIN):
+        for registry_entry in er.async_entries_for_config_entry(
+            registry, vtherm_config_entry.entry_id
+        ):
+            if (
+                registry_entry.domain == "climate"
+                and registry_entry.platform == THERMOSTAT_DOMAIN
+                and registry_entry.unique_id
+                and registry_entry.unique_id not in identities
+            ):
+                identities.append(registry_entry.unique_id)
+    return identities
+
+
+def thermostat_entry(hass: Any, vtherm_uid: str) -> ConfigEntry | None:
+    """Return the config entry of one thermostat, from its identity.
+
+    The identity is the climate entity's ``unique_id``, which equals the entry
+    id. The ``unique_id`` field is also accepted, so a thermostat that one day
+    fills it keeps being recognised instead of silently falling out of scope.
+    """
+    entries = hass.config_entries.async_entries(THERMOSTAT_DOMAIN)
+    for entry in entries:
+        if entry.entry_id == vtherm_uid or entry.unique_id == vtherm_uid:
+            return entry
+    return None
+
+
 def _declared_values(entry: ConfigEntry) -> dict[str, Any]:
     """Return only the settings an entry holds, without its target metadata."""
     return {

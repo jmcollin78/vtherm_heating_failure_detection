@@ -34,7 +34,7 @@ from custom_components.vtherm_heating_failure_detection.const import (
     WS_SAVE_CONFIG,
     WS_SET_SCOPE,
 )
-from helpers import FakeHass, call_command
+from helpers import FakeEntityRegistry, FakeHass, call_command
 
 UID = "vt-uid-1"
 OTHER_UID = "vt-uid-2"
@@ -421,3 +421,19 @@ def test_a_switch_reloads_only_the_named_thermostat(
 
     assert hass.config_entries.reloaded == [mine.entry_id]
     assert other.entry_id not in hass.config_entries.reloaded
+
+
+@pytest.fixture(name="entity_registry", autouse=True)
+def entity_registry_fixture(
+    hass: FakeHass, monkeypatch: pytest.MonkeyPatch
+) -> FakeEntityRegistry:
+    """Answer the configuration store's registry lookups from the fake ``hass``.
+
+    A global save reloads the thermostats it covers, which means enumerating them
+    from the entity registry. Home Assistant's real registry is backed by a
+    storage file, which a unit test has no reason to have, so the lookup is
+    redirected while the code path stays the one production takes.
+    """
+    registry = hass.entity_registry
+    monkeypatch.setattr(config_store.er, "async_get", lambda _hass: registry)
+    return registry
