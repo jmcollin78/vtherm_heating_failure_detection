@@ -1,11 +1,35 @@
 {
     "config": {
         "step": {
+            "global": {
+                "title": "Standardwerte der Heizungsstörungserkennung",
+                "description": "Legen Sie die Werte fest, die für alle Thermostate ohne eigene Konfiguration gelten.",
+                "data": {
+                    "enabled": "Erkennung aktivieren",
+                    "heating_percent_threshold": "Heizschwelle",
+                    "cooling_percent_threshold": "Kühlschwelle",
+                    "temperature_delta": "Minimal erwartete Temperaturänderung",
+                    "delay_minutes": "Erkennungszeit (Minuten)",
+                    "activation_template": "Aktivierungsvorlage"
+                }
+            },
             "thermostat": {
                 "title": "Erkennung von Heizungsstörungen",
-                "description": "Konfigurieren Sie Standardwerte oder wählen Sie einen Versatile Thermostat.",
+                "description": "Wählen Sie den zu personalisierenden Versatile Thermostat aus.",
                 "data": {
                     "target_entity": "Versatile Thermostat",
+                    "enabled": "Erkennung aktivieren",
+                    "heating_percent_threshold": "Heizschwelle",
+                    "cooling_percent_threshold": "Kühlschwelle",
+                    "temperature_delta": "Minimal erwartete Temperaturänderung",
+                    "delay_minutes": "Erkennungszeit (Minuten)",
+                    "activation_template": "Aktivierungsvorlage"
+                }
+            },
+            "thermostat_options": {
+                "title": "Heizungsstörungserkennung des ausgewählten Thermostats",
+                "description": "Überprüfen Sie die für dieses Thermostat zu speichernden Werte, bevor Sie seine Konfiguration erstellen.",
+                "data": {
                     "enabled": "Erkennung aktivieren",
                     "heating_percent_threshold": "Heizschwelle",
                     "cooling_percent_threshold": "Kühlschwelle",
@@ -28,6 +52,33 @@
         },
         "error": {
             "already_configured": "Dieser Thermostat hat bereits eine eigene Konfiguration."
+        },
+        "abort": {
+            "no_global_entry": "Erstellen Sie die Standardwerte der Heizungsstörungserkennung, bevor Sie ein Thermostat personalisieren."
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "heating_failure_state": {
+                "name": "Heizungsstörungsstatus"
+            }
+        }
+    },
+    "exceptions": {
+        "out_of_range": {
+            "message": "Der Wert liegt außerhalb des zulässigen Bereichs dieser Einstellung."
+        },
+        "invalid_type": {
+            "message": "Dieser Wert hat nicht den Typ, den diese Einstellung erwartet."
+        },
+        "unknown_field": {
+            "message": "Diese Einstellung ist der Integration nicht bekannt."
+        },
+        "no_config_entry": {
+            "message": "Kein Konfigurationseintrag besitzt die Einstellungen dieses Thermostats."
+        },
+        "no_global_entry": {
+            "message": "Der globale Eintrag existiert noch nicht. Laden Sie die Integration neu, um ihn zu erstellen."
         }
     }
 }

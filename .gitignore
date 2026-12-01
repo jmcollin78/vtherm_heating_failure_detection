@@ -203,6 +203,13 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# Dashboard UI plugin: the sources are versioned, the dependencies and the
+# intermediate output are not. The built bundle in
+# `custom_components/vtherm_heating_failure_detection/www/` IS versioned (see
+# ui/README.md).
+ui/node_modules/
+ui/coverage/
+
 # Ruff stuff:
 .ruff_cache/
 

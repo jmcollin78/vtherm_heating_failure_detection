@@ -13,9 +13,13 @@
     "iot_class": "calculated",
     "issue_tracker": "https://github.com/jmcollin/vtherm_heating_failure_detection/issues",
     "requirements": [
-        "vtherm_api>=0.5.0"
+        "vtherm_api>=0.13.1"
     ],
     "ssdp": [],
-    "version": "0.1.0",
-    "zeroconf": []
+    "version": "1.1.0",
+    "zeroconf": [],
+    "after_dependencies": [
+        "http",
+        "vtherm_dashboard"
+    ]
 }

@@ -6,9 +6,9 @@ from homeassistant.core import HomeAssistant
 from vtherm_api import VThermAPI
 from vtherm_api.interfaces import InterfaceFeatureManager, InterfaceThermostatRuntime
 
+from .config_store import resolve_effective
 from .const import DOMAIN, MANAGER_NAME
 from .manager import HeatingFailureManager
-from .models import effective_config
 
 DATA_FACTORY_REGISTERED = "factory_registered"
 
@@ -25,19 +25,23 @@ class HeatingFailureManagerFactory:
         return MANAGER_NAME
 
     def supports(self, thermostat: InterfaceThermostatRuntime) -> bool:
-        """Return whether plugin or legacy settings exist for this thermostat."""
-        entries = self._hass.data.get(DOMAIN, {}).get("entries", {})
-        return (
-            effective_config(entries, thermostat.unique_id, thermostat.entry_infos)
-            is not None
-        )
+        """Return whether a config entry covers this thermostat.
+
+        Coverage is the only criterion: a thermostat covered by its dedicated
+        entry or by the global entry gets a manager, and one covered by neither
+        gets none. The historical core settings are no longer a source of
+        coverage, so a thermostat that only had them is no longer detected.
+        """
+        return resolve_effective(self._hass, thermostat.unique_id).has_entry
 
     def create(self, thermostat: InterfaceThermostatRuntime) -> InterfaceFeatureManager:
         """Create a manager bound to a single runtime thermostat."""
         return HeatingFailureManager(thermostat, self._hass)
 
 
-def register_factory(hass: HomeAssistant, factory: HeatingFailureManagerFactory) -> None:
+def register_factory(
+    hass: HomeAssistant, factory: HeatingFailureManagerFactory
+) -> None:
     """Idempotently register the feature-manager factory."""
     data = hass.data.setdefault(DOMAIN, {})
     if data.get(DATA_FACTORY_REGISTERED):
