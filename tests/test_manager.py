@@ -7,6 +7,7 @@ import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from helpers import FakeHass
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN
 
 from custom_components.vtherm_heating_failure_detection.const import (
@@ -29,27 +30,6 @@ TRANSLATIONS_DIR = (
     / "vtherm_heating_failure_detection"
     / "translations"
 )
-
-
-class FakeHass:
-    """Minimal Home Assistant runtime required by the manager."""
-
-    def __init__(self) -> None:
-        self.data = {
-            DOMAIN: {
-                "entries": {
-                    "global": {
-                        CONF_HEATING_PERCENT_THRESHOLD: 0.8,
-                        CONF_DELAY_MINUTES: 30,
-                        CONF_TEMPERATURE_DELTA: 0.1,
-                    }
-                }
-            }
-        }
-
-    def verify_event_loop_thread(self, method: str) -> None:
-        """Match the dispatcher guard provided by Home Assistant."""
-        del method
 
 
 class FakeThermostat:
@@ -78,6 +58,21 @@ class FakeThermostat:
         pass
 
 
+def _hass_with_global(**values) -> FakeHass:
+    """A Home Assistant stand-in holding one global entry with the given values."""
+    hass = FakeHass()
+    hass.config_entries.add_plugin_entry(
+        data={
+            CONF_HEATING_PERCENT_THRESHOLD: 0.8,
+            CONF_DELAY_MINUTES: 30,
+            CONF_TEMPERATURE_DELTA: 0.1,
+            **values,
+        },
+        title="Heating failure defaults",
+    )
+    return hass
+
+
 def test_detects_and_clears_heating_failure() -> None:
     """High output with insufficient rise starts then clears the failure."""
     asyncio.run(_detects_and_clears_heating_failure())
@@ -85,7 +80,7 @@ def test_detects_and_clears_heating_failure() -> None:
 
 async def _detects_and_clears_heating_failure() -> None:
     """Run the asynchronous manager flow without pytest-asyncio fixtures."""
-    hass = FakeHass()
+    hass = _hass_with_global()
     thermostat = FakeThermostat()
     manager = HeatingFailureManager(thermostat, hass)
     manager.post_init({})
@@ -113,7 +108,7 @@ def test_disabled_hvac_resets_detection() -> None:
 
 async def _disabled_hvac_resets_detection() -> None:
     """Run the asynchronous manager flow without pytest-asyncio fixtures."""
-    hass = FakeHass()
+    hass = _hass_with_global()
     thermostat = FakeThermostat()
     manager = HeatingFailureManager(thermostat, hass)
     manager.post_init({})
@@ -130,7 +125,7 @@ def test_cooling_failure_detected_in_cool_mode() -> None:
 
 
 async def _cooling_failure_detected_in_cool_mode() -> None:
-    hass = FakeHass()
+    hass = _hass_with_global()
     thermostat = FakeThermostat()
     thermostat.vtherm_hvac_mode = "cool"
     thermostat.requested_hvac_mode = "cool"
@@ -155,7 +150,7 @@ def test_cool_mode_with_stable_temperature() -> None:
 
 
 async def _cool_mode_with_stable_temperature() -> None:
-    hass = FakeHass()
+    hass = _hass_with_global()
     thermostat = FakeThermostat()
     thermostat.vtherm_hvac_mode = "cool"
     thermostat.requested_hvac_mode = "cool"
@@ -175,7 +170,7 @@ async def _cool_mode_with_stable_temperature() -> None:
 def test_unsupported_hvac_mode_starts_no_tracking() -> None:
     """Modes outside heat and cool never start a tracking period."""
     for mode in ("dry", "fan_only", "auto", "off"):
-        hass = FakeHass()
+        hass = _hass_with_global()
         thermostat = FakeThermostat()
         thermostat.vtherm_hvac_mode = mode
         thermostat.requested_hvac_mode = "heat"
@@ -197,7 +192,7 @@ def test_tracking_restarts_after_sufficient_progression() -> None:
 
 
 async def _tracking_restarts_after_sufficient_progression() -> None:
-    hass = FakeHass()
+    hass = _hass_with_global()
     thermostat = FakeThermostat()
     manager = HeatingFailureManager(thermostat, hass)
     manager.post_init({})
@@ -227,7 +222,7 @@ def test_unavailable_measurements_change_no_state() -> None:
 
 
 async def _unavailable_measurements_change_no_state() -> None:
-    hass = FakeHass()
+    hass = _hass_with_global()
     thermostat = FakeThermostat()
     manager = HeatingFailureManager(thermostat, hass)
     manager.post_init({})
@@ -251,7 +246,7 @@ def test_both_failures_keep_independent_baselines() -> None:
 
 
 async def _both_failures_keep_independent_baselines() -> None:
-    hass = FakeHass()
+    hass = _hass_with_global()
     thermostat = FakeThermostat()
     manager = HeatingFailureManager(thermostat, hass)
     manager.post_init({})
@@ -277,7 +272,7 @@ def test_shutdown_clears_both_failures_with_two_end_events() -> None:
 
 
 async def _shutdown_clears_both_failures_with_two_end_events() -> None:
-    hass = FakeHass()
+    hass = _hass_with_global()
     thermostat = FakeThermostat()
     manager = HeatingFailureManager(thermostat, hass)
     manager.post_init({})
@@ -300,7 +295,7 @@ async def _shutdown_clears_both_failures_with_two_end_events() -> None:
 
 def test_unconfigured_instance_uses_module_defaults() -> None:
     """A fresh manager exposes the constants from const.py before post_init."""
-    hass = FakeHass()
+    hass = _hass_with_global()
     thermostat = FakeThermostat()
     manager = HeatingFailureManager(thermostat, hass)
 

@@ -45,7 +45,26 @@ Le plugin dépend de l'intégration `versatile_thermostat` et ne commande aucun 
 
 ## Configuration
 
-La première entrée créée est l'entrée **globale** : elle définit les valeurs par défaut applicables à tous les VTherm. Ajoutez ensuite une nouvelle entrée de l'intégration et sélectionnez un thermostat pour créer une **surcharge ciblée**. Les valeurs de cette surcharge remplacent les valeurs globales pour ce seul VTherm.
+Le plugin repose sur deux sortes d'entrées, et la résolution des valeurs est une **sélection exclusive**, jamais une fusion.
+
+### Entrée globale, créée automatiquement
+
+À son premier démarrage, le plugin crée une entrée **globale** intitulée `Heating failure defaults` et remplie des valeurs par défaut. Elle est le socle commun : tout VTherm qui ne possède pas d'entrée dédiée lit ces valeurs, et c'est aussi ce qui rend sa couverture possible. Elle n'est jamais créée deux fois, et une installation qui la posséderait déjà la conserve intacte.
+
+Vous n'avez donc plus de formulaire à remplir pour commencer : la détection est opérationnelle dès l'installation.
+
+### Entrée dédiée, pour personnaliser un thermostat
+
+Pour donner à un VTherm des réglages propres, ajoutez une entrée de l'intégration et sélectionnez le thermostat. Le formulaire s'ouvre pré-rempli avec les valeurs effectives actuelles, et l'entrée créée **remplace entièrement** l'entrée globale pour ce thermostat.
+
+Deux conséquences à garder en tête :
+
+- une entrée dédiée est **complète** : elle contient toutes les clés. Une valeur identique à la valeur globale y est réellement écrite, et c'est elle qui s'applique ;
+- il n'existe **aucun héritage partiel**. Modifier l'entrée globale ne change plus rien pour un thermostat personnalisé, même s'il partage certaines valeurs avec elle. Pour retrouver l'influence des valeurs globales, il faut supprimer son entrée dédiée depuis le dashboard.
+
+La création d'une entrée dédiée est refusée lorsqu'aucune entrée globale n'existe : il n'y aurait rien à personnaliser. Une seconde entrée dédiée pour le même thermostat est également refusée.
+
+### Les réglages
 
 | Option                      | Description                                                                                      | Valeur par défaut |
 | --------------------------- | ------------------------------------------------------------------------------------------------ | ----------------- |
@@ -64,7 +83,43 @@ Exemple de template pour ne surveiller que lorsque quelqu'un est présent :
 
 Une erreur d'évaluation du template laisse volontairement la détection active, afin de ne pas masquer une panne.
 
-Après toute création, modification ou suppression d'une entrée, seuls les VTherm concernés sont rechargés pour appliquer les nouveaux paramètres.
+### Couverture des thermostats
+
+Un VTherm n'est surveillé que s'il possède une **configuration effective**, c'est-à-dire s'il est couvert par une entrée dédiée ou par l'entrée globale. Le plugin ne crée aucun gestionnaire pour un thermostat qui n'est couvert par aucune des deux.
+
+Après toute création, modification ou suppression d'une entrée, seuls les VTherm concernés sont rechargés : le seul thermostat visé pour une entrée dédiée, tous les thermostats non personnalisés pour l'entrée globale.
+
+### Rupture de couverture pour les thermostats historiques
+
+**À lire avant de mettre à jour une installation existante.**
+
+Les versions précédentes lisaient les seuils hérités publiés par le cœur de Versatile Thermostat. Un VTherm qui ne disposait que de ces réglages historiques, sans entrée de ce plugin, était donc surveillé malgré tout. **Ce n'est plus le cas.** Les réglages hérités ne constituent plus une source de couverture : un thermostat qui n'était couvert que par eux cesse d'être détecté après la mise à jour.
+
+Concrètement :
+
+- un thermostat qui possédait déjà une entrée dédiée reste couvert, et ses valeurs effectives sont reconstruites à l'identique au démarrage (voir ci-dessous) ;
+- un thermostat qui possédait déjà une entrée globale reste couvert par elle ;
+- un thermostat qui ne possédait **aucune** entrée de ce plugin et s'appuyait uniquement sur les réglages du cœur **perd sa couverture**, silencieusement, puisque le plugin n'a jamais eu d'entrée à son nom.
+
+Pour le remettre sous surveillance, deux possibilités : le laisser lire l'entrée globale, créée automatiquement à la mise à jour, ou lui créer une entrée dédiée. Vérifiez donc après la mise à jour la liste des capteurs `binary_sensor.*_heating_failure_state` : un capteur disparu signale un thermostat qui n'était couvert que par les réglages historiques.
+
+### Migration des entrées dédiées partielles
+
+L'ancien modèle fusionnait par priorité croissante : les valeurs par défaut, puis les réglages hérités du cœur, puis l'entrée globale, puis ce que l'entrée dédiée déclarait explicitement. Une entrée dédiée pouvait donc ne définir qu'une clé et hériter du reste.
+
+Au premier démarrage de cette version, chaque entrée dédiée incomplète est complétée en une seule écriture, selon cette même priorité. Le thermostat continue donc de tourner avec **exactement** les valeurs qu'il appliquait avant la mise à jour ; seule la manière de les stocker change. L'opération n'est faite qu'une fois : une entrée complète n'est plus jamais réécrite.
+
+Si les réglages historiques d'un thermostat ne sont plus lisibles au moment de la migration, l'entrée est complétée à partir de l'entrée globale et des valeurs par défaut, et un avertissement est écrit dans le journal. Comparez alors les valeurs affichées par la carte avec celles que vous attendiez.
+
+## Carte du tableau de bord
+
+Lorsque [Versatile Thermostat Dashboard](https://github.com/jmcollin/vtherm_dashboard) est installé, le plugin y déclare trois contributions : un widget par thermostat, une page de configuration par thermostat, et une page de configuration générale.
+
+Le widget affiche l'état de la détection pour un thermostat : panne de chauffe active, panne de froid active, aucune panne, ou détection non configurée. Il n'est proposé que pour les thermostats qui possèdent le capteur de panne du plugin.
+
+La page de configuration permet de lire et modifier les valeurs sans passer par les formulaires d'options. Elle indique d'où viennent les valeurs affichées, propose de personnaliser le thermostat (en portée globale) ou de revenir aux valeurs globales (en portée dédiée), et bascule immédiatement, sans attendre un enregistrement. Un enregistrement est atomique : si une seule valeur est refusée, aucune n'est écrite, et le refus est signalé sur le champ concerné. Les commandes du dashboard sont réservées aux administrateurs.
+
+Le paquet du dashboard n'est pas nécessaire au fonctionnement de la détection : sans lui, le plugin se contente des formulaires d'options et des capteurs.
 
 ## Entités, attributs et événements
 
@@ -89,16 +144,16 @@ Exemple d'automatisation qui notifie uniquement au début d'une panne de chauffa
 ```yaml
 alias: Alerte panne chauffage VTherm
 triggers:
-	- trigger: event
-		event_type: versatile_thermostat_heating_failure_event
-		event_data:
-			type: heating_failure_start
-			failure_type: heating
+  - trigger: event
+    event_type: versatile_thermostat_heating_failure_event
+    event_data:
+      type: heating_failure_start
+      failure_type: heating
 actions:
-	- action: notify.mobile_app_mon_telephone
-		data:
-			message: >-
-				Le chauffage ne produit pas la hausse de temperature attendue.
+  - action: notify.mobile_app_mon_telephone
+    data:
+      message: >-
+        Le chauffage ne produit pas la hausse de temperature attendue.
 mode: single
 ```
 
@@ -108,12 +163,21 @@ La détection signale une réponse thermique anormale ; elle ne peut pas confirm
 
 ## Langues
 
-Les formulaires de configuration et le nom du capteur binaire sont traduits en anglais (`en`), français (`fr`), allemand (`de`), tchèque (`cs`) et polonais (`pl`). Les traductions manquantes s'appuient sur l'anglais.
+Les formulaires de configuration, le nom du capteur binaire et les textes des cartes du tableau de bord sont traduits en anglais (`en`), français (`fr`), allemand (`de`), tchèque (`cs`) et polonais (`pl`). Une clé absente dans une langue s'affiche en anglais.
 
 ## Développement
 
-Les tests unitaires du gestionnaire sont dans [tests/test_manager.py](tests/test_manager.py). Depuis un environnement contenant les dépendances Home Assistant :
+Les tests Python couvrent la résolution des valeurs, la validation, les commandes du dashboard, la migration et les traductions :
 
 ```bash
-pytest -q tests/test_manager.py
+pytest -q
+```
+
+Le frontend se trouve dans [ui/](ui/) : Vite, TypeScript, Lit et Vitest. Le bundle produit alimente `custom_components/vtherm_heating_failure_detection/www/` et n'est pas versionné à la main.
+
+```bash
+cd ui
+npm install
+npm test
+npm run build
 ```

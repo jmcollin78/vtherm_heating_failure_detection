@@ -1,64 +1,82 @@
 {
-    "config": {
-        "step": {
-            "global": {
-                "title": "Importer la configuration centrale de détection de panne",
-                "description": "Vérifiez les valeurs importées depuis la configuration centrale de Versatile Thermostat avant de créer les valeurs par défaut du plugin.",
-                "data": {
-                    "enabled": "Activer la détection",
-                    "heating_percent_threshold": "Seuil de chauffage",
-                    "cooling_percent_threshold": "Seuil de refroidissement",
-                    "temperature_delta": "Variation minimale de température attendue",
-                    "delay_minutes": "Délai de détection (minutes)",
-                    "activation_template": "Modèle d'activation"
-                }
-            },
-            "thermostat": {
-                "title": "Détection de panne de chauffage",
-                "description": "Configurez les valeurs par défaut ou sélectionnez un Versatile Thermostat.",
-                "data": {
-                    "target_entity": "Versatile Thermostat",
-                    "enabled": "Activer la détection",
-                    "heating_percent_threshold": "Seuil de chauffage (%)",
-                    "cooling_percent_threshold": "Seuil de refroidissement (%)",
-                    "temperature_delta": "Variation minimale de température attendue",
-                    "delay_minutes": "Délai de détection (minutes)",
-                    "activation_template": "Modèle d'activation"
-                }
-            },
-            "thermostat_options": {
-                "title": "Importer la configuration de panne du thermostat",
-                "description": "Vérifiez les valeurs importées depuis le Versatile Thermostat sélectionné avant de créer sa surcharge plugin.",
-                "data": {
-                    "enabled": "Activer la détection",
-                    "heating_percent_threshold": "Seuil de chauffage",
-                    "cooling_percent_threshold": "Seuil de refroidissement",
-                    "temperature_delta": "Variation minimale de température attendue",
-                    "delay_minutes": "Délai de détection (minutes)",
-                    "activation_template": "Modèle d'activation"
-                }
-            },
-            "init": {
-                "title": "Détection de panne de chauffage",
-                "data": {
-                    "enabled": "Activer la détection",
-                    "heating_percent_threshold": "Seuil de chauffage",
-                    "cooling_percent_threshold": "Seuil de refroidissement",
-                    "temperature_delta": "Variation minimale de température attendue",
-                    "delay_minutes": "Délai de détection (minutes)",
-                    "activation_template": "Modèle d'activation"
-                }
-            }
-        },
-        "error": {
-            "already_configured": "Ce thermostat possède déjà une surcharge."
+  "config": {
+    "step": {
+      "global": {
+        "title": "Importer la configuration centrale de détection de panne",
+        "description": "Vérifiez les valeurs importées depuis la configuration centrale de Versatile Thermostat avant de créer les valeurs par défaut du plugin.",
+        "data": {
+          "enabled": "Activer la détection",
+          "heating_percent_threshold": "Seuil de chauffage",
+          "cooling_percent_threshold": "Seuil de refroidissement",
+          "temperature_delta": "Variation minimale de température attendue",
+          "delay_minutes": "Délai de détection (minutes)",
+          "activation_template": "Modèle d'activation"
         }
+      },
+      "thermostat": {
+        "title": "Détection de panne de chauffage",
+        "description": "Configurez les valeurs par défaut ou sélectionnez un Versatile Thermostat.",
+        "data": {
+          "target_entity": "Versatile Thermostat",
+          "enabled": "Activer la détection",
+          "heating_percent_threshold": "Seuil de chauffage (%)",
+          "cooling_percent_threshold": "Seuil de refroidissement (%)",
+          "temperature_delta": "Variation minimale de température attendue",
+          "delay_minutes": "Délai de détection (minutes)",
+          "activation_template": "Modèle d'activation"
+        }
+      },
+      "thermostat_options": {
+        "title": "Importer la configuration de panne du thermostat",
+        "description": "Vérifiez les valeurs importées depuis le Versatile Thermostat sélectionné avant de créer sa surcharge plugin.",
+        "data": {
+          "enabled": "Activer la détection",
+          "heating_percent_threshold": "Seuil de chauffage",
+          "cooling_percent_threshold": "Seuil de refroidissement",
+          "temperature_delta": "Variation minimale de température attendue",
+          "delay_minutes": "Délai de détection (minutes)",
+          "activation_template": "Modèle d'activation"
+        }
+      },
+      "init": {
+        "title": "Détection de panne de chauffage",
+        "data": {
+          "enabled": "Activer la détection",
+          "heating_percent_threshold": "Seuil de chauffage",
+          "cooling_percent_threshold": "Seuil de refroidissement",
+          "temperature_delta": "Variation minimale de température attendue",
+          "delay_minutes": "Délai de détection (minutes)",
+          "activation_template": "Modèle d'activation"
+        }
+      }
     },
-    "entity": {
-        "binary_sensor": {
-            "heating_failure_state": {
-                "name": "État d'anomalie de chauffe"
-            }
-        }
+    "error": {
+      "already_configured": "Ce thermostat possède déjà une surcharge.",
+      "no_global_entry": "Créez l'entrée globale de détection de panne avant de personnaliser un thermostat."
     }
+  },
+  "entity": {
+    "binary_sensor": {
+      "heating_failure_state": {
+        "name": "État d'anomalie de chauffe"
+      }
+    }
+  },
+  "exceptions": {
+    "out_of_range": {
+      "message": "La valeur est en dehors de la plage admise pour ce réglage."
+    },
+    "invalid_type": {
+      "message": "Cette valeur n'est pas du type attendu pour ce réglage."
+    },
+    "unknown_field": {
+      "message": "Ce réglage n'est pas connu de l'intégration."
+    },
+    "no_config_entry": {
+      "message": "Aucune entrée de configuration ne détient les réglages de ce thermostat."
+    },
+    "no_global_entry": {
+      "message": "L'entrée globale n'existe pas encore. Rechargez l'intégration pour la créer."
+    }
+  }
 }

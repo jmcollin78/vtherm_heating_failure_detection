@@ -51,7 +51,8 @@
       }
     },
     "error": {
-      "already_configured": "This thermostat already has an override."
+      "already_configured": "This thermostat already has an override.",
+      "no_global_entry": "Create the global heating failure entry before personalising a thermostat."
     }
   },
   "entity": {
@@ -59,6 +60,23 @@
       "heating_failure_state": {
         "name": "Heating failure state"
       }
+    }
+  },
+  "exceptions": {
+    "out_of_range": {
+      "message": "The value is outside the accepted range for this setting."
+    },
+    "invalid_type": {
+      "message": "This value is not of the type this setting expects."
+    },
+    "unknown_field": {
+      "message": "This setting is not known to the integration."
+    },
+    "no_config_entry": {
+      "message": "No configuration entry owns the settings of this thermostat."
+    },
+    "no_global_entry": {
+      "message": "The global entry does not exist yet. Reload the integration to create it."
     }
   }
 }

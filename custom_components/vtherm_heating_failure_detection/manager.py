@@ -14,6 +14,7 @@ from homeassistant.helpers.template import Template
 from vtherm_api.const import EventType
 from vtherm_api.log_collector import get_vtherm_logger, write_event_log
 
+from .config_store import resolve_effective
 from .const import (
     CONF_ACTIVATION_TEMPLATE,
     CONF_COOLING_PERCENT_THRESHOLD,
@@ -32,7 +33,6 @@ from .const import (
     MANAGER_NAME,
     SIGNAL_MANAGER_UPDATED,
 )
-from .models import effective_config
 
 _LOGGER = get_vtherm_logger(__name__)
 
@@ -118,10 +118,17 @@ class HeatingFailureManager:
         return self._cooling_state == STATE_ON
 
     def post_init(self, entry_infos: dict[str, Any]) -> None:
-        """Load plugin settings and fall back to persisted legacy core values."""
-        entries = self._hass.data.get(DOMAIN, {}).get("entries", {})
-        config = effective_config(entries, self._thermostat.unique_id, entry_infos)
-        if config is None or not config[CONF_ENABLED]:
+        """Load the resolved plugin settings of this thermostat.
+
+        The resolution is the one of :mod:`config_store`: the dedicated entry
+        when it exists, the global entry otherwise. A thermostat that no entry
+        covers receives no manager, so the branch below clears any state this
+        instance may have published.
+        """
+        del entry_infos
+        effective = resolve_effective(self._hass, self._thermostat.unique_id)
+        config = effective.values
+        if not effective.has_entry or not config.get(CONF_ENABLED, True):
             self._configured = False
             self._heating_state = STATE_UNAVAILABLE
             self._cooling_state = STATE_UNAVAILABLE

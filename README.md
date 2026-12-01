@@ -45,7 +45,26 @@ The plugin depends on the `versatile_thermostat` integration and does not contro
 
 ## Configuration
 
-The first entry is the **global** entry: it defines defaults for every VTherm. Add another integration entry and select a thermostat to create a **per-thermostat override**. Its values replace global settings for that VTherm only.
+The plugin has two kinds of entries, and value resolution is an **exclusive selection**, never a merge.
+
+### The global entry, created automatically
+
+On its first start, the plugin creates a **global** entry titled `Heating failure defaults`, filled with the default values. It is the shared baseline: every VTherm without a dedicated entry reads those values, and it is also what makes coverage possible. It is never created twice, and an installation that already has one keeps it untouched.
+
+You no longer have to fill in a form to get started: detection is operational as soon as the plugin is installed.
+
+### The dedicated entry, to personalise one thermostat
+
+To give a VTherm its own settings, add an integration entry and select the thermostat. The form opens pre-filled with the current effective values, and the created entry **entirely replaces** the global entry for that thermostat.
+
+Two consequences to keep in mind:
+
+- a dedicated entry is **complete**: it holds every key. A value identical to the global one is really written, and it is the one applied;
+- there is **no partial inheritance**. Changing the global entry no longer affects a personalised thermostat, even if it shares some values with it. To be influenced by the global values again, the dedicated entry must be removed from the dashboard.
+
+A dedicated entry is refused when no global entry exists: there would be nothing to personalise. A second dedicated entry for the same thermostat is refused too.
+
+### The settings
 
 | Option                              | Description                                                                               | Default                  |
 | ----------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------ |
@@ -64,7 +83,43 @@ Example template to monitor only while someone is home:
 
 If template evaluation fails, detection deliberately remains enabled so a failure is not hidden.
 
-After an entry is created, changed, or removed, only affected VTherms are reloaded to apply the new settings.
+### Thermostat coverage
+
+A VTherm is watched only when it has an **effective configuration**, that is when it is covered by a dedicated entry or by the global entry. The plugin creates no manager for a thermostat covered by neither.
+
+After an entry is created, changed, or removed, only the affected VTherms are reloaded: the one targeted thermostat for a dedicated entry, every non-personalised thermostat for the global entry.
+
+### Coverage break for historical thermostats
+
+**Read this before updating an existing installation.**
+
+Earlier versions read the legacy thresholds published by the Versatile Thermostat core. A VTherm that only had those legacy settings, with no entry of this plugin, was therefore watched anyway. **This is no longer the case.** Legacy settings are no longer a source of coverage: a thermostat that only had them stops being detected after the update.
+
+Concretely:
+
+- a thermostat that already had a dedicated entry stays covered, and its effective values are reconstructed identically at startup (see below);
+- a thermostat that already had the global entry stays covered by it;
+- a thermostat with **no** entry of this plugin, relying only on the core settings, **loses its coverage**, silently, because the plugin never had an entry in its name.
+
+To bring it back under watch, two options: let it read the global entry created automatically by the update, or create a dedicated entry for it. After the update, check the list of `binary_sensor.*_heating_failure_state` sensors: a sensor that disappeared marks a thermostat that was only covered by the legacy settings.
+
+### Migrating partial dedicated entries
+
+The old model merged by increasing priority: defaults, then the legacy core settings, then the global entry, then what the dedicated entry declared explicitly. A dedicated entry could therefore define a single key and inherit the rest.
+
+On the first start of this version, every incomplete dedicated entry is completed in a single write, following that same priority. The thermostat therefore keeps running with **exactly** the values it applied before the update; only the way they are stored changes. The operation runs once: a complete entry is never rewritten.
+
+If the legacy settings of a thermostat are no longer readable at migration time, the entry is completed from the global entry and the defaults, and a warning is written to the log. Compare the values shown by the card with the ones you expected.
+
+## Dashboard card
+
+When [Versatile Thermostat Dashboard](https://github.com/jmcollin/vtherm_dashboard) is installed, the plugin declares three contributions there: a per-thermostat widget, a per-thermostat configuration page, and a general configuration page.
+
+The widget shows the detection state for a thermostat: active heating failure, active cooling failure, no failure, or detection not configured. It is only offered for thermostats that have the plugin's failure sensor.
+
+The configuration page reads and writes the values without going through the options forms. It shows where the displayed values come from, offers to personalise the thermostat (in global scope) or to return to the global values (in dedicated scope), and switches immediately, without waiting for a save. A save is atomic: if a single value is refused, none is written, and the refusal is reported at the faulty field. The dashboard commands are restricted to administrators.
+
+The dashboard bundle is not required for detection to work: without it, the plugin relies on the options forms and the sensors alone.
 
 ## Entities, Attributes, and Events
 
@@ -108,12 +163,21 @@ Detection reports an abnormal thermal response; it cannot by itself confirm the 
 
 ## Languages
 
-The configuration forms and the binary sensor name are translated into English (`en`), French (`fr`), German (`de`), Czech (`cs`) and Polish (`pl`). Missing translations fall back to English.
+The configuration forms, the binary sensor name and the dashboard card texts are translated into English (`en`), French (`fr`), German (`de`), Czech (`cs`) and Polish (`pl`). A key missing from a language is displayed in English.
 
 ## Development
 
-The manager unit tests are in [tests/test_manager.py](tests/test_manager.py). From an environment with Home Assistant dependencies:
+The Python tests cover value resolution, validation, the dashboard commands, the migration and the translations:
 
 ```bash
-pytest -q tests/test_manager.py
+pytest -q
+```
+
+The frontend lives in [ui/](ui/): Vite, TypeScript, Lit and Vitest. The produced bundle feeds `custom_components/vtherm_heating_failure_detection/www/` and is not hand-edited.
+
+```bash
+cd ui
+npm install
+npm test
+npm run build
 ```

@@ -1,64 +1,82 @@
 {
-    "config": {
-        "step": {
-            "global": {
-                "title": "Importuj centralne ustawienia awarii ogrzewania",
-                "description": "Sprawdź wartości zaimportowane z centralnej konfiguracji Versatile Thermostat przed utworzeniem domyślnych wartości pluginu.",
-                "data": {
-                    "enabled": "Włącz wykrywanie",
-                    "heating_percent_threshold": "Próg ogrzewania",
-                    "cooling_percent_threshold": "Próg chłodzenia",
-                    "temperature_delta": "Minimalna oczekiwana zmiana temperatury",
-                    "delay_minutes": "Czas wykrywania (minuty)",
-                    "activation_template": "Szablon aktywacji"
-                }
-            },
-            "thermostat": {
-                "title": "Wykrywanie awarii ogrzewania",
-                "description": "Skonfiguruj wartości domyślne lub wybierz Versatile Thermostat.",
-                "data": {
-                    "target_entity": "Versatile Thermostat",
-                    "enabled": "Włącz wykrywanie",
-                    "heating_percent_threshold": "Próg ogrzewania",
-                    "cooling_percent_threshold": "Próg chłodzenia",
-                    "temperature_delta": "Minimalna oczekiwana zmiana temperatury",
-                    "delay_minutes": "Czas wykrywania (minuty)",
-                    "activation_template": "Szablon aktywacji"
-                }
-            },
-            "thermostat_options": {
-                "title": "Importuj ustawienia awarii termostatu",
-                "description": "Sprawdź wartości zaimportowane z wybranego Versatile Thermostat przed utworzeniem jego konfiguracji pluginu.",
-                "data": {
-                    "enabled": "Włącz wykrywanie",
-                    "heating_percent_threshold": "Próg ogrzewania",
-                    "cooling_percent_threshold": "Próg chłodzenia",
-                    "temperature_delta": "Minimalna oczekiwana zmiana temperatury",
-                    "delay_minutes": "Czas wykrywania (minuty)",
-                    "activation_template": "Szablon aktywacji"
-                }
-            },
-            "init": {
-                "title": "Wykrywanie awarii ogrzewania",
-                "data": {
-                    "enabled": "Włącz wykrywanie",
-                    "heating_percent_threshold": "Próg ogrzewania",
-                    "cooling_percent_threshold": "Próg chłodzenia",
-                    "temperature_delta": "Minimalna oczekiwana zmiana temperatury",
-                    "delay_minutes": "Czas wykrywania (minuty)",
-                    "activation_template": "Szablon aktywacji"
-                }
-            }
-        },
-        "error": {
-            "already_configured": "Ten termostat ma już własną konfigurację."
+  "config": {
+    "step": {
+      "global": {
+        "title": "Importuj centralne ustawienia awarii ogrzewania",
+        "description": "Sprawdź wartości zaimportowane z centralnej konfiguracji Versatile Thermostat przed utworzeniem domyślnych wartości pluginu.",
+        "data": {
+          "enabled": "Włącz wykrywanie",
+          "heating_percent_threshold": "Próg ogrzewania",
+          "cooling_percent_threshold": "Próg chłodzenia",
+          "temperature_delta": "Minimalna oczekiwana zmiana temperatury",
+          "delay_minutes": "Czas wykrywania (minuty)",
+          "activation_template": "Szablon aktywacji"
         }
+      },
+      "thermostat": {
+        "title": "Wykrywanie awarii ogrzewania",
+        "description": "Skonfiguruj wartości domyślne lub wybierz Versatile Thermostat.",
+        "data": {
+          "target_entity": "Versatile Thermostat",
+          "enabled": "Włącz wykrywanie",
+          "heating_percent_threshold": "Próg ogrzewania",
+          "cooling_percent_threshold": "Próg chłodzenia",
+          "temperature_delta": "Minimalna oczekiwana zmiana temperatury",
+          "delay_minutes": "Czas wykrywania (minuty)",
+          "activation_template": "Szablon aktywacji"
+        }
+      },
+      "thermostat_options": {
+        "title": "Importuj ustawienia awarii termostatu",
+        "description": "Sprawdź wartości zaimportowane z wybranego Versatile Thermostat przed utworzeniem jego konfiguracji pluginu.",
+        "data": {
+          "enabled": "Włącz wykrywanie",
+          "heating_percent_threshold": "Próg ogrzewania",
+          "cooling_percent_threshold": "Próg chłodzenia",
+          "temperature_delta": "Minimalna oczekiwana zmiana temperatury",
+          "delay_minutes": "Czas wykrywania (minuty)",
+          "activation_template": "Szablon aktywacji"
+        }
+      },
+      "init": {
+        "title": "Wykrywanie awarii ogrzewania",
+        "data": {
+          "enabled": "Włącz wykrywanie",
+          "heating_percent_threshold": "Próg ogrzewania",
+          "cooling_percent_threshold": "Próg chłodzenia",
+          "temperature_delta": "Minimalna oczekiwana zmiana temperatury",
+          "delay_minutes": "Czas wykrywania (minuty)",
+          "activation_template": "Szablon aktywacji"
+        }
+      }
     },
-    "entity": {
-        "binary_sensor": {
-            "heating_failure_state": {
-                "name": "Stan awarii ogrzewania"
-            }
-        }
+    "error": {
+      "already_configured": "Ten termostat ma już własną konfigurację.",
+      "no_global_entry": "Przed personalizacją termostatu utwórz globalny wpis wykrywania awarii ogrzewania."
     }
+  },
+  "entity": {
+    "binary_sensor": {
+      "heating_failure_state": {
+        "name": "Stan awarii ogrzewania"
+      }
+    }
+  },
+  "exceptions": {
+    "out_of_range": {
+      "message": "Wartość jest poza dozwolonym zakresem tego ustawienia."
+    },
+    "invalid_type": {
+      "message": "Ta wartość nie jest typu oczekiwanego przez to ustawienie."
+    },
+    "unknown_field": {
+      "message": "To ustawienie nie jest znane integracji."
+    },
+    "no_config_entry": {
+      "message": "Żaden wpis konfiguracji nie posiada ustawień tego termostatu."
+    },
+    "no_global_entry": {
+      "message": "Globalny wpis jeszcze nie istnieje. Przeładuj integrację, aby go utworzyć."
+    }
+  }
 }
