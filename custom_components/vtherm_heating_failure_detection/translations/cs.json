@@ -1,82 +1,84 @@
 {
-  "config": {
-    "step": {
-      "global": {
-        "title": "Importovat centrální nastavení poruchy vytápění",
-        "description": "Zkontrolujte hodnoty importované z centrální konfigurace Versatile Thermostat před vytvořením výchozích hodnot pluginu.",
-        "data": {
-          "enabled": "Povolit detekci",
-          "heating_percent_threshold": "Prahová hodnota vytápění",
-          "cooling_percent_threshold": "Prahová hodnota chlazení",
-          "temperature_delta": "Minimální očekávaná změna teploty",
-          "delay_minutes": "Doba detekce (minuty)",
-          "activation_template": "Aktivační šablona"
+    "config": {
+        "step": {
+            "global": {
+                "title": "Výchozí hodnoty detekce poruchy vytápění",
+                "description": "Nastavte hodnoty platné pro všechny termostaty, které nemají vlastní konfiguraci.",
+                "data": {
+                    "enabled": "Povolit detekci",
+                    "heating_percent_threshold": "Prahová hodnota vytápění",
+                    "cooling_percent_threshold": "Prahová hodnota chlazení",
+                    "temperature_delta": "Minimální očekávaná změna teploty",
+                    "delay_minutes": "Doba detekce (minuty)",
+                    "activation_template": "Aktivační šablona"
+                }
+            },
+            "thermostat": {
+                "title": "Detekce poruchy vytápění",
+                "description": "Vyberte Versatile Thermostat, který chcete přizpůsobit.",
+                "data": {
+                    "target_entity": "Versatile Thermostat",
+                    "enabled": "Povolit detekci",
+                    "heating_percent_threshold": "Prahová hodnota vytápění",
+                    "cooling_percent_threshold": "Prahová hodnota chlazení",
+                    "temperature_delta": "Minimální očekávaná změna teploty",
+                    "delay_minutes": "Doba detekce (minuty)",
+                    "activation_template": "Aktivační šablona"
+                }
+            },
+            "thermostat_options": {
+                "title": "Detekce poruchy vytápění vybraného termostatu",
+                "description": "Zkontrolujte hodnoty, které budou pro tento termostat uloženy, než vytvoříte jeho konfiguraci.",
+                "data": {
+                    "enabled": "Povolit detekci",
+                    "heating_percent_threshold": "Prahová hodnota vytápění",
+                    "cooling_percent_threshold": "Prahová hodnota chlazení",
+                    "temperature_delta": "Minimální očekávaná změna teploty",
+                    "delay_minutes": "Doba detekce (minuty)",
+                    "activation_template": "Aktivační šablona"
+                }
+            },
+            "init": {
+                "title": "Detekce poruchy vytápění",
+                "data": {
+                    "enabled": "Povolit detekci",
+                    "heating_percent_threshold": "Prahová hodnota vytápění",
+                    "cooling_percent_threshold": "Prahová hodnota chlazení",
+                    "temperature_delta": "Minimální očekávaná změna teploty",
+                    "delay_minutes": "Doba detekce (minuty)",
+                    "activation_template": "Aktivační šablona"
+                }
+            }
+        },
+        "error": {
+            "already_configured": "Tento termostat již má vlastní konfiguraci."
+        },
+        "abort": {
+            "no_global_entry": "Před přizpůsobením termostatu vytvořte výchozí hodnoty detekce poruchy vytápění."
         }
-      },
-      "thermostat": {
-        "title": "Detekce poruchy vytápění",
-        "description": "Nastavte výchozí hodnoty nebo vyberte Versatile Thermostat.",
-        "data": {
-          "target_entity": "Versatile Thermostat",
-          "enabled": "Povolit detekci",
-          "heating_percent_threshold": "Prahová hodnota vytápění",
-          "cooling_percent_threshold": "Prahová hodnota chlazení",
-          "temperature_delta": "Minimální očekávaná změna teploty",
-          "delay_minutes": "Doba detekce (minuty)",
-          "activation_template": "Aktivační šablona"
-        }
-      },
-      "thermostat_options": {
-        "title": "Importovat nastavení poruchy termostatu",
-        "description": "Zkontrolujte hodnoty importované z vybraného Versatile Thermostat před vytvořením jeho vlastního nastavení pluginu.",
-        "data": {
-          "enabled": "Povolit detekci",
-          "heating_percent_threshold": "Prahová hodnota vytápění",
-          "cooling_percent_threshold": "Prahová hodnota chlazení",
-          "temperature_delta": "Minimální očekávaná změna teploty",
-          "delay_minutes": "Doba detekce (minuty)",
-          "activation_template": "Aktivační šablona"
-        }
-      },
-      "init": {
-        "title": "Detekce poruchy vytápění",
-        "data": {
-          "enabled": "Povolit detekci",
-          "heating_percent_threshold": "Prahová hodnota vytápění",
-          "cooling_percent_threshold": "Prahová hodnota chlazení",
-          "temperature_delta": "Minimální očekávaná změna teploty",
-          "delay_minutes": "Doba detekce (minuty)",
-          "activation_template": "Aktivační šablona"
-        }
-      }
     },
-    "error": {
-      "already_configured": "Tento termostat již má vlastní nastavení.",
-      "no_global_entry": "Před přizpůsobením termostatu vytvořte globální položku detekce poruchy vytápění."
+    "entity": {
+        "binary_sensor": {
+            "heating_failure_state": {
+                "name": "Stav poruchy vytápění"
+            }
+        }
+    },
+    "exceptions": {
+        "out_of_range": {
+            "message": "Hodnota je mimo povolený rozsah tohoto nastavení."
+        },
+        "invalid_type": {
+            "message": "Tato hodnota nemá typ, který toto nastavení očekává."
+        },
+        "unknown_field": {
+            "message": "Toto nastavení není integraci známo."
+        },
+        "no_config_entry": {
+            "message": "Žádná položka konfigurace nevlastní nastavení tohoto termostatu."
+        },
+        "no_global_entry": {
+            "message": "Globální položka ještě neexistuje. Pro její vytvoření znovu načtěte integraci."
+        }
     }
-  },
-  "entity": {
-    "binary_sensor": {
-      "heating_failure_state": {
-        "name": "Stav poruchy vytápění"
-      }
-    }
-  },
-  "exceptions": {
-    "out_of_range": {
-      "message": "Hodnota je mimo povolený rozsah tohoto nastavení."
-    },
-    "invalid_type": {
-      "message": "Tato hodnota nemá typ, který toto nastavení očekává."
-    },
-    "unknown_field": {
-      "message": "Toto nastavení není integraci známo."
-    },
-    "no_config_entry": {
-      "message": "Žádná položka konfigurace nevlastní nastavení tohoto termostatu."
-    },
-    "no_global_entry": {
-      "message": "Globální položka ještě neexistuje. Pro její vytvoření znovu načtěte integraci."
-    }
-  }
 }

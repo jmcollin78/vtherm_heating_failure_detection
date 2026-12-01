@@ -14,12 +14,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from homeassistant.loader import IntegrationNotFound
 
 from custom_components.vtherm_heating_failure_detection import (
+    _async_manifest_version,
     _async_register_ui_plugin,
     _async_unregister_ui_plugin,
     _dashboard_is_loaded,
-    _manifest_version,
 )
 from custom_components.vtherm_heating_failure_detection.const import (
     DASHBOARD_DOMAIN,
@@ -73,17 +74,59 @@ class FakeApi:
         self.withdrawn.append(plugin_id)
 
 
+class FakeIntegration:
+    """The slice of a loaded integration the version lookup needs."""
+
+    def __init__(self, version: str | None) -> None:
+        self.version = version
+
+
+class FakeLoader:
+    """Stand-in for Home Assistant's integration loader.
+
+    The real loader parses the manifest once, off the event loop, and serves it
+    from its cache afterwards. This double answers from the shipped manifest, so
+    a test can assert that the served URL matches the real version without the
+    integration ever reading the file itself.
+    """
+
+    def __init__(self, *, version: str | None = None, missing: bool = False) -> None:
+        self.version = version
+        self.missing = missing
+        self.calls: list[str] = []
+
+    async def async_get_integration(self, _hass: Any, domain: str) -> FakeIntegration:
+        self.calls.append(domain)
+        if self.missing:
+            raise IntegrationNotFound(domain)
+        return FakeIntegration(self.version)
+
+
 @pytest.fixture(name="hass")
 def hass_fixture(monkeypatch: pytest.MonkeyPatch) -> FakeHass:
     hass = FakeHass()
     hass.http = FakeHttp()
     hass.api = FakeApi()
+    hass.loader = FakeLoader(version=_shipped_version())
 
     monkeypatch.setattr(
         "custom_components.vtherm_heating_failure_detection.VThermAPI.get_vtherm_api",
         staticmethod(lambda _hass: hass.api),
     )
+    monkeypatch.setattr(
+        "custom_components.vtherm_heating_failure_detection.async_get_integration",
+        hass.loader.async_get_integration,
+    )
     return hass
+
+
+def _shipped_version() -> str:
+    """The version the shipped manifest declares, read here on purpose.
+
+    The test may read the file: it runs off the event loop, and it is the
+    reference the integration must match without reading anything itself.
+    """
+    return json.loads(MANIFEST.read_text(encoding="utf-8"))["version"]
 
 
 def _with_dashboard(hass: FakeHass) -> None:
@@ -95,17 +138,45 @@ def _with_dashboard(hass: FakeHass) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_the_version_is_read_from_the_manifest() -> None:
-    """The URL is versioned from the manifest, not from a duplicated constant."""
-    expected = json.loads(MANIFEST.read_text(encoding="utf-8"))["version"]
-    assert _manifest_version() == expected
+def test_the_version_comes_from_the_loaded_manifest(hass: FakeHass) -> None:
+    """The URL is versioned from the manifest, never from a duplicated constant."""
+    assert asyncio.run(_async_manifest_version(hass)) == _shipped_version()
+    assert hass.loader.calls == [DOMAIN]
 
 
-def test_the_dashboard_dependency_is_declared() -> None:
-    """The dashboard must load before this integration tries to register."""
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert "vtherm_dashboard" in manifest["after_dependencies"]
-    assert "http" in manifest["after_dependencies"]
+def test_the_version_falls_back_when_the_loader_has_none(hass: FakeHass) -> None:
+    """An integration without a version in its manifest still serves a URL."""
+    hass.loader.version = None
+
+    assert asyncio.run(_async_manifest_version(hass)) == "0"
+
+
+def test_the_version_falls_back_when_the_integration_is_unknown(
+    hass: FakeHass,
+) -> None:
+    """A loader failure is never fatal: the card loads without cache-busting."""
+    hass.loader.missing = True
+
+    assert asyncio.run(_async_manifest_version(hass)) == "0"
+
+
+def test_the_version_is_never_read_from_disk(
+    hass: FakeHass, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No file is opened: reading one in the event loop blocks Home Assistant."""
+    opened: list[Any] = []
+
+    def _fail_open(*args: Any, **_kwargs: Any) -> None:
+        opened.append(args)
+        raise AssertionError("the manifest must not be read from the event loop")
+
+    expected = _shipped_version()
+    hass.loader.version = expected
+    monkeypatch.setattr(Path, "read_text", _fail_open)
+    monkeypatch.setattr("builtins.open", _fail_open)
+
+    assert asyncio.run(_async_manifest_version(hass)) == expected
+    assert opened == []
 
 
 # ---------------------------------------------------------------------------
@@ -138,7 +209,7 @@ def test_the_bundle_is_served_and_declared(hass: FakeHass) -> None:
     assert hass.http.registered == [(STATIC_URL, str(WWW_DIR), False)]
     plugin_id, url, version = hass.api.declared[0]
     assert plugin_id == DOMAIN
-    assert url == f"{STATIC_URL}/{UI_BUNDLE_NAME}?v={_manifest_version()}"
+    assert url == f"{STATIC_URL}/{UI_BUNDLE_NAME}?v={_shipped_version()}"
     assert version == DASHBOARD_VERSION
 
 

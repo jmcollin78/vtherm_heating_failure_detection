@@ -11,8 +11,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
 from .config_store import (
+    GLOBAL_TITLE,
     build_entry_data,
-    get_dedicated_entry,
     get_global_entry,
     is_global_entry,
     resolve_effective,
@@ -93,17 +93,36 @@ class HeatingFailureConfigFlow(ConfigFlow, domain=DOMAIN):
         return other_flow.unique_id == self.unique_id
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
-        """Select a thermostat: the global entry is created by the integration.
+        """Create the global entry on a fresh install, then personalise.
 
-        The global entry is no longer the first form a user fills in: it is
-        created when the plugin is set up, so a user flow is always about
-        personalising one thermostat. Without a global entry there is nothing to
-        personalise, and the flow stops rather than create a dedicated entry
-        that would have no fallback.
+        Home Assistant only calls ``async_setup_entry`` once an entry exists, so
+        the integration cannot create the global entry by itself before the
+        first installation: the first flow is what creates it. The form is
+        prefilled with the schema defaults, so accepting it is a single
+        confirmation, and the flow is a thermostat selection afterwards.
         """
         if get_global_entry(self.hass) is None:
-            return self.async_abort(reason="no_global_entry")
+            return await self.async_step_global(user_input)
         return await self.async_step_thermostat(user_input)
+
+    async def async_step_global(self, user_input: dict[str, Any] | None = None):
+        """Create the installation-wide defaults entry.
+
+        The title and the unique id are the ones :func:`config_store.ensure_global_entry`
+        would use, so a later load recognises this entry as the global one
+        instead of creating a second.
+        """
+        if user_input is not None:
+            await self.async_set_unique_id(DOMAIN)
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(
+                title=GLOBAL_TITLE,
+                data=build_entry_data(_defaults(user_input), None),
+            )
+
+        return self.async_show_form(
+            step_id="global", data_schema=_options_schema(_defaults())
+        )
 
     async def async_step_thermostat(self, user_input: dict[str, Any] | None = None):
         """Select the thermostat to personalise."""
@@ -133,7 +152,13 @@ class HeatingFailureConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="no_global_entry")
 
         if user_input is not None:
-            data = build_entry_data(user_input, self._target_unique_id)
+            # A dedicated entry is complete: the form prefill is the global
+            # entry, so a key the form omitted keeps the global value rather
+            # than silently falling back to the schema default.
+            data = build_entry_data(
+                _defaults({**_global_defaults(self.hass), **user_input}),
+                self._target_unique_id,
+            )
             state = self.hass.states.get(self._target_entity_id)
             return self.async_create_entry(
                 title=state.name if state else self._target_entity_id,
@@ -165,6 +190,23 @@ class HeatingFailureOptionsFlow(OptionsFlow):
     def __init__(self, config_entry) -> None:
         self._config_entry = config_entry
 
+    def _current_values(self) -> dict[str, Any]:
+        """Return the values the entry currently uses, for prefill and for writes.
+
+        The options form is prefilled with the values the entry actually uses,
+        not only with the keys it stores: a dedicated entry is complete, so the
+        two are the same, and a legacy partial entry is shown its effective
+        values rather than empty fields.
+        """
+        if is_global_entry(self._config_entry):
+            return _global_defaults(self.hass)
+        return _defaults(
+            resolve_effective(
+                self.hass,
+                self._config_entry.data.get(CONF_VTHERM_UNIQUE_ID),
+            ).values
+        )
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
         """Edit the entry, writing every declared key.
 
@@ -178,20 +220,11 @@ class HeatingFailureOptionsFlow(OptionsFlow):
                 if is_global_entry(self._config_entry)
                 else self._config_entry.data.get(CONF_VTHERM_UNIQUE_ID)
             )
-            return self.async_create_entry(
-                title="", data=build_entry_data(user_input, target)
-            )
+            # An omitted key keeps the value the form showed, so the write is
+            # always complete and never resets a field to its schema default.
+            data = build_entry_data({**self._current_values(), **user_input}, target)
+            return self.async_create_entry(title="", data=data)
 
-        defaults = (
-            _global_defaults(self.hass)
-            if is_global_entry(self._config_entry)
-            else _defaults(
-                resolve_effective(
-                    self.hass,
-                    self._config_entry.data.get(CONF_VTHERM_UNIQUE_ID),
-                ).values
-            )
-        )
         return self.async_show_form(
-            step_id="init", data_schema=_options_schema(defaults)
+            step_id="init", data_schema=_options_schema(self._current_values())
         )

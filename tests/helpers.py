@@ -18,6 +18,31 @@ from custom_components.vtherm_heating_failure_detection.const import (
 )
 
 
+class FakeFlowManager:
+    """The subset of the flow manager ``ConfigFlow`` helpers query.
+
+    ``async_set_unique_id`` asks for the flows already in progress so it can
+    refuse a duplicate. These tests run one flow at a time, so the answer is
+    always empty.
+    """
+
+    def __init__(self) -> None:
+        self.aborted: list[str] = []
+
+    def async_progress_by_handler(
+        self,
+        handler: str,
+        include_uninitialized: bool = False,
+        match_context: dict[str, Any] | None = None,
+    ) -> list[dict[str, Any]]:
+        del handler, include_uninitialized, match_context
+        return []
+
+    def async_abort(self, flow_id: str) -> dict[str, Any]:
+        self.aborted.append(flow_id)
+        return {}
+
+
 class FakeConfigEntries:
     """The subset of the config-entry registry the integration reads."""
 
@@ -25,11 +50,20 @@ class FakeConfigEntries:
         self.entries: list[ConfigEntry] = []
         self.reloaded: list[str] = []
         self.removed: list[str] = []
+        self.flow = FakeFlowManager()
 
     def async_entries(self, domain: str | None = None) -> list[ConfigEntry]:
         if domain is None:
             return list(self.entries)
         return [entry for entry in self.entries if entry.domain == domain]
+
+    def async_entry_for_domain_unique_id(
+        self, domain: str, unique_id: str
+    ) -> ConfigEntry | None:
+        for entry in self.entries:
+            if entry.domain == domain and entry.unique_id == unique_id:
+                return entry
+        return None
 
     def async_get_entry(self, entry_id: str) -> ConfigEntry | None:
         for entry in self.entries:

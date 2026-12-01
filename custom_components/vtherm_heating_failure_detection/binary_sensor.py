@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.binary_sensor import (
     DOMAIN as BINARY_SENSOR_DOMAIN,
     BinarySensorDeviceClass,
@@ -14,24 +16,77 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
+from vtherm_api.log_collector import get_vtherm_logger
 
 from .const import CONF_VTHERM_UNIQUE_ID, DOMAIN, SIGNAL_MANAGER_UPDATED
 
+_LOGGER = get_vtherm_logger(__name__)
+
 VT_DOMAIN = "versatile_thermostat"
+
+
+def _entry_values(entry: ConfigEntry) -> dict[str, Any]:
+    """Return the values an entry declares, options taking precedence over data.
+
+    The write paths store the settings in ``data`` and clear ``options``, but an
+    entry written by Home Assistant's own flow may keep the target in either
+    mapping. Merging the two covers both shapes, where reading ``options or
+    data`` alone would report a covered thermostat as an uncovered one.
+    """
+    return {**entry.data, **(entry.options or {})}
+
+
+def _covered_thermostats(hass: HomeAssistant) -> set[str]:
+    """Return the unique ids of the thermostats a dedicated entry targets."""
+    return {
+        target
+        for target in (
+            _entry_values(plugin_entry).get(CONF_VTHERM_UNIQUE_ID)
+            for plugin_entry in hass.config_entries.async_entries(DOMAIN)
+        )
+        if target
+    }
 
 
 def _async_vtherm_device_id(
     hass: HomeAssistant, thermostat_unique_id: str
 ) -> str | None:
-    """Return the device registry ID of a VTherm from its stable unique ID."""
+    """Return the device registry ID of a VTherm from its stable unique ID.
+
+    The entity registry is the direct route: a VTherm climate entity is
+    registered under ``(climate, versatile_thermostat, <unique id>)`` and points
+    at its device. The config entry is the fallback, for a thermostat whose
+    climate entity is not registered, or registered under another unique id than
+    the one the config entry carries: the device is then found from the entry
+    the thermostat is loaded with. Returning ``None`` is what makes the sensor
+    created without a device link, so both routes are tried before giving up.
+    """
     registry = er.async_get(hass)
     climate_entity_id = registry.async_get_entity_id(
         CLIMATE_DOMAIN, VT_DOMAIN, thermostat_unique_id
     )
-    if climate_entity_id is None:
+    if climate_entity_id is not None:
+        climate_entry = registry.async_get(climate_entity_id)
+        if climate_entry is not None and climate_entry.device_id is not None:
+            return climate_entry.device_id
+
+    thermostat_entry = _async_vtherm_config_entry(hass, thermostat_unique_id)
+    if thermostat_entry is None:
         return None
-    climate_entry = registry.async_get(climate_entity_id)
-    return climate_entry.device_id if climate_entry is not None else None
+    devices = dr.async_entries_for_config_entry(
+        dr.async_get(hass), thermostat_entry.entry_id
+    )
+    return devices[0].id if devices else None
+
+
+def _async_vtherm_config_entry(
+    hass: HomeAssistant, thermostat_unique_id: str
+) -> ConfigEntry | None:
+    """Return the config entry of a VTherm, matched on its unique id."""
+    for entry in hass.config_entries.async_entries(VT_DOMAIN):
+        if entry.unique_id == thermostat_unique_id:
+            return entry
+    return None
 
 
 def _async_vtherm_device_info(
@@ -40,7 +95,12 @@ def _async_vtherm_device_info(
     """Return DeviceInfo linking the plugin sensor to the VTherm device."""
     device_id = _async_vtherm_device_id(hass, thermostat_unique_id)
     device = dr.async_get(hass).async_get(device_id) if device_id else None
-    return DeviceInfo(identifiers=device.identifiers) if device else None
+    if device is None:
+        return None
+    return DeviceInfo(
+        identifiers=device.identifiers,
+        name=device.name_by_user or device.name,
+    )
 
 
 def _async_take_legacy_entity_id(
@@ -72,23 +132,27 @@ def _async_take_legacy_entity_id(
     return None
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities
+) -> None:
     """Create sensors for targeted entries or every VTherm using global defaults."""
-    config = entry.options or entry.data
-    target = config.get(CONF_VTHERM_UNIQUE_ID)
+    target = _entry_values(entry).get(CONF_VTHERM_UNIQUE_ID)
     if target:
         unique_ids = [target]
     else:
-        targeted_ids = {
-            (plugin_entry.options or plugin_entry.data).get(CONF_VTHERM_UNIQUE_ID)
-            for plugin_entry in hass.config_entries.async_entries(DOMAIN)
-        }
+        covered = _covered_thermostats(hass)
         unique_ids = [
             thermostat_entry.unique_id
             for thermostat_entry in hass.config_entries.async_entries(VT_DOMAIN)
-            if thermostat_entry.unique_id
-            and thermostat_entry.unique_id not in targeted_ids
+            if thermostat_entry.unique_id and thermostat_entry.unique_id not in covered
         ]
+    _LOGGER.debug(
+        "%s - sensor setup for entry %s: %s thermostat(s) targeted %s",
+        DOMAIN,
+        entry.entry_id,
+        len(unique_ids),
+        unique_ids,
+    )
 
     registry = er.async_get(hass)
     entities = []
@@ -101,13 +165,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             BINARY_SENSOR_DOMAIN, DOMAIN, sensor_unique_id
         )
         if existing_entity_id:
+            # An entity already in the registry is not added again: Home
+            # Assistant would only re-read the existing entry, so a missing
+            # device link would stay missing. The link is repaired here.
             update_kwargs = {"config_entry_id": entry.entry_id}
             if legacy_entity_id and existing_entity_id != legacy_entity_id:
                 update_kwargs["new_entity_id"] = legacy_entity_id
             if device_id is not None:
                 update_kwargs["device_id"] = device_id
             registry.async_update_entity(existing_entity_id, **update_kwargs)
+            _LOGGER.debug(
+                "%s - repaired existing sensor %s (device %s)",
+                DOMAIN,
+                existing_entity_id,
+                device_id,
+            )
             continue
+        if device_id is None:
+            _LOGGER.debug(
+                "%s - no climate entity is registered for %s, creating its sensor "
+                "without a device link",
+                DOMAIN,
+                unique_id,
+            )
         entities.append(
             HeatingFailureBinarySensor(
                 hass,
@@ -152,11 +232,19 @@ class HeatingFailureBinarySensor(BinarySensorEntity):
 
     @property
     def is_on(self) -> bool:
-        manager = self._hass.data.get(DOMAIN, {}).get("managers", {}).get(self._thermostat_unique_id)
+        manager = (
+            self._hass.data.get(DOMAIN, {})
+            .get("managers", {})
+            .get(self._thermostat_unique_id)
+        )
         return bool(manager and manager.is_failure_detected)
 
     async def async_added_to_hass(self) -> None:
-        self.async_on_remove(async_dispatcher_connect(self._hass, SIGNAL_MANAGER_UPDATED, self._manager_updated))
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self._hass, SIGNAL_MANAGER_UPDATED, self._manager_updated
+            )
+        )
 
     @callback
     def _manager_updated(self, thermostat_unique_id: str) -> None:

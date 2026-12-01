@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-import json
-from pathlib import Path
 from typing import Any
 
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.loader import IntegrationNotFound, async_get_integration
 from vtherm_api import VThermAPI
 from vtherm_api.log_collector import get_vtherm_logger
 
@@ -39,17 +38,22 @@ from .websocket_api import async_register_commands, async_unregister_commands
 _LOGGER = get_vtherm_logger(__name__)
 
 
-def _manifest_version() -> str:
-    """Read the integration version from the shipped manifest.
+async def _async_manifest_version(hass: HomeAssistant) -> str:
+    """Return the integration version for cache-busting the UI module URL.
 
-    The version is part of the module URL, so the browser loads the new bundle
-    after an update instead of a cached one.
+    The version is read from the manifest Home Assistant has already loaded and
+    cached, never from disk: reading a file is a blocking operation, and doing it
+    in the event loop is reported by Home Assistant as a fault. The loader is
+    asked through its asynchronous API, which returns the cached manifest
+    without touching the filesystem.
     """
     try:
-        manifest = Path(__file__).parent / "manifest.json"
-        return str(json.loads(manifest.read_text(encoding="utf-8"))["version"])
-    except (OSError, KeyError, ValueError):
+        integration = await async_get_integration(hass, DOMAIN)
+    except IntegrationNotFound:
+        _LOGGER.debug("%s - integration not found in the loader", DOMAIN)
         return "0"
+    version = integration.version
+    return str(version) if version is not None else "0"
 
 
 def _dashboard_is_loaded(hass: HomeAssistant) -> bool:
@@ -85,9 +89,10 @@ async def _async_register_ui_plugin(hass: HomeAssistant) -> None:
     api = VThermAPI.get_vtherm_api(hass)
     if api is None:
         return
+    version = await _async_manifest_version(hass)
     api.register_ui_plugin(
         DOMAIN,
-        f"{STATIC_URL}/{UI_BUNDLE_NAME}?v={_manifest_version()}",
+        f"{STATIC_URL}/{UI_BUNDLE_NAME}?v={version}",
         DASHBOARD_VERSION,
     )
     data[DATA_UI_PLUGIN_REGISTERED] = True

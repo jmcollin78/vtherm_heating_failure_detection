@@ -73,7 +73,7 @@ Les tests utilisent les doubles fournis par `@vtherm/dashboard-sdk/testing` :
 `createFakeHass`, `createFakeHost`, `defineHaControlMocks`. Aucun navigateur réel
 n'est lancé ; `happy-dom` suffit aux éléments Lit.
 
-`test/translations.test.ts` lit en plus `../custom_components/vtherm_heating_failure_detection/strings.json`
+`test/translations.test.ts` lit en plus `../custom_components/vtherm_heating_failure_detection/translations/en.json`
 et compare les codes de refus déclarés par l'intégration à ceux que le frontend
 sait traduire. Un code ajouté côté Python sans texte côté TypeScript fait échouer
 ce test.

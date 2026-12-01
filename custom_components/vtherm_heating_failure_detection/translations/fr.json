@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "global": {
-        "title": "Importer la configuration centrale de détection de panne",
-        "description": "Vérifiez les valeurs importées depuis la configuration centrale de Versatile Thermostat avant de créer les valeurs par défaut du plugin.",
+        "title": "Valeurs par défaut de la détection de panne",
+        "description": "Définissez les valeurs utilisées par tous les thermostats qui n'ont pas de configuration propre.",
         "data": {
           "enabled": "Activer la détection",
           "heating_percent_threshold": "Seuil de chauffage",
@@ -15,7 +15,7 @@
       },
       "thermostat": {
         "title": "Détection de panne de chauffage",
-        "description": "Configurez les valeurs par défaut ou sélectionnez un Versatile Thermostat.",
+        "description": "Sélectionnez le Versatile Thermostat à personnaliser.",
         "data": {
           "target_entity": "Versatile Thermostat",
           "enabled": "Activer la détection",
@@ -27,8 +27,8 @@
         }
       },
       "thermostat_options": {
-        "title": "Importer la configuration de panne du thermostat",
-        "description": "Vérifiez les valeurs importées depuis le Versatile Thermostat sélectionné avant de créer sa surcharge plugin.",
+        "title": "Détection de panne du thermostat sélectionné",
+        "description": "Vérifiez les valeurs qui seront enregistrées pour ce thermostat avant de créer sa configuration.",
         "data": {
           "enabled": "Activer la détection",
           "heating_percent_threshold": "Seuil de chauffage",
@@ -51,8 +51,10 @@
       }
     },
     "error": {
-      "already_configured": "Ce thermostat possède déjà une surcharge.",
-      "no_global_entry": "Créez l'entrée globale de détection de panne avant de personnaliser un thermostat."
+      "already_configured": "Ce thermostat possède déjà une configuration propre."
+    },
+    "abort": {
+      "no_global_entry": "Créez les valeurs par défaut de la détection de panne avant de personnaliser un thermostat."
     }
   },
   "entity": {

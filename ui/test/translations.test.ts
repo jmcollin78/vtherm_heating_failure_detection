@@ -15,17 +15,21 @@ import { assertCompleteTranslations } from "@vtherm/dashboard-sdk/testing";
 
 import { en, translations } from "../src/translations.js";
 
-/** The refusal codes the integration declares in its own catalog. */
+/** The refusal codes the integration declares in its own English catalog. */
 function integrationRefusalCodes(): string[] {
     // The tests run from `ui/`, so the integration sits one directory up. A
     // path relative to the working directory is used rather than an import URL
     // because the DOM environment does not give `import.meta.url` a file scheme.
+    // `translations/en.json` is read rather than a separate source file: it is
+    // the catalog Home Assistant serves, so the codes checked here are the ones
+    // a user would actually see.
     const path = resolve(
         process.cwd(),
         "..",
         "custom_components",
         "vtherm_heating_failure_detection",
-        "strings.json",
+        "translations",
+        "en.json",
     );
     const catalog = JSON.parse(readFileSync(path, "utf-8")) as {
         exceptions?: Record<string, unknown>;

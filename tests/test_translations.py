@@ -29,8 +29,11 @@ INTEGRATION_DIR = (
     / "custom_components"
     / "vtherm_heating_failure_detection"
 )
-STRINGS_PATH = INTEGRATION_DIR / "strings.json"
 TRANSLATIONS_DIR = INTEGRATION_DIR / "translations"
+#: The English catalog Home Assistant actually serves. It is the reference the
+#: other languages are held to: a key checked against a file Home Assistant never
+#: reads would prove nothing about what the user sees.
+STRINGS_PATH = TRANSLATIONS_DIR / "en.json"
 
 LANGUAGES = ("en", "fr", "de", "cs", "pl")
 
@@ -92,7 +95,7 @@ def test_each_refusal_code_has_a_text(language: str) -> None:
 
 
 def test_the_english_catalog_declares_the_refusal_codes() -> None:
-    """`strings.json` is the source the translations are checked against."""
+    """The English catalog is the source the translations are checked against."""
     exceptions = _load(STRINGS_PATH).get("exceptions", {})
 
     assert set(exceptions) == set(REFUSAL_CODES)
