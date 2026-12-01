@@ -86,6 +86,8 @@ def _field_payload(field: ConfigField) -> dict[str, Any]:
         payload["unit"] = field.unit
     if field.options:
         payload["options"] = list(field.options)
+    if field.placeholder is not None:
+        payload["placeholder"] = field.placeholder
     return payload
 
 

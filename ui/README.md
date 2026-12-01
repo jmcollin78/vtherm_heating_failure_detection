@@ -1,9 +1,14 @@
 # `vtherm_heating_failure_detection` — module du dashboard VTherm
 
 Ce paquet contient les sources du module JavaScript que l'intégration déclare au
-dashboard Versatile Thermostat. Il fournit trois contributions : un widget par
-thermostat, une page de configuration par thermostat, et une page de
-configuration générale.
+tableau de bord [Versatile Thermostat Dashboard](https://github.com/bontiv/vtherm_dashboard).
+Il fournit trois contributions : un widget par thermostat, une page de
+configuration par thermostat, et une page de configuration générale.
+
+La compatibilité déclarée est `DASHBOARD_VERSION = ">=0.2.0-0,<1.0"` (dans
+`custom_components/vtherm_heating_failure_detection/const.py`). Une montée de ce
+domaine doit être accompagnée d'une vérification des contrats du SDK et d'un
+rebuild du bundle.
 
 L'artefact publié — `custom_components/vtherm_heating_failure_detection/www/vtherm-heating-failure-detection.js` —
 est **committé**. Aucune CI du dépôt n'installe Node : HACS installe le contenu

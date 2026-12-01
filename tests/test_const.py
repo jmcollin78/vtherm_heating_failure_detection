@@ -72,6 +72,27 @@ def test_text_and_boolean_fields_have_no_numeric_bounds() -> None:
     assert not CONFIG_FIELD_BY_KEY["activation_template"].numeric
 
 
+def test_the_activation_template_is_a_template_field_with_an_example() -> None:
+    """The template setting is drawn as a template, with an example in the box.
+
+    A plain text box would hide that the value is a Jinja expression, and an
+    empty box would leave the user guessing what one looks like.
+    """
+    field = CONFIG_FIELD_BY_KEY["activation_template"]
+
+    assert field.kind == "template"
+    assert field.placeholder == "{{ True }}"
+
+
+def test_only_the_template_field_carries_a_placeholder() -> None:
+    """A hint is given where an example is worth more than a sentence."""
+    with_placeholder = [
+        field.key for field in CONFIG_FIELDS if field.placeholder is not None
+    ]
+
+    assert with_placeholder == ["activation_template"]
+
+
 def test_scope_and_error_codes_are_stable_strings() -> None:
     """The codes crossing the WebSocket boundary are the documented ones."""
     assert SCOPE_GLOBAL == "global"

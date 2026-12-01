@@ -29,6 +29,12 @@ import {
     errorCodeOf,
 } from "./config-api.js";
 import type { ConfigPayload, FieldPayload, Scope } from "./config-api.js";
+import {
+    detectionWindowOf,
+    isWindowConsistent,
+    renderDetectionDiagram,
+    renderDetectionNote,
+} from "./detection-diagram.js";
 import { selectorFor } from "./fields.js";
 import {
     fieldHelperKey,
@@ -136,6 +142,9 @@ export class HeatingFailureConfigCard extends HeatingFailureElement {
             align-items: center;
         }
         .card-actions {
+            /* The actions of the card sit on the right, as in the sections of
+               the dashboard: the eye finds "save" where it expects it. */
+            justify-content: flex-end;
             padding: 8px 16px 16px;
         }
         button {
@@ -155,6 +164,97 @@ export class HeatingFailureConfigCard extends HeatingFailureElement {
         button[disabled] {
             opacity: 0.5;
             cursor: default;
+        }
+        /* The diagram of the detection window: an inline SVG that scales with
+           the width of the card, drawn with the colors of the theme. */
+        .diagram {
+            margin: 12px 0 4px;
+        }
+        .diagram svg {
+            display: block;
+            width: 100%;
+            max-width: 560px;
+            height: auto;
+            overflow: visible;
+        }
+        .diagram .window {
+            fill: var(--primary-color);
+            opacity: 0.06;
+        }
+        .diagram .axis {
+            stroke: var(--divider-color);
+            stroke-width: 1;
+        }
+        .diagram .expected {
+            stroke: var(--secondary-text-color);
+            stroke-width: 1;
+            stroke-dasharray: 4 3;
+        }
+        .diagram .delay {
+            stroke: var(--warning-color, var(--secondary-text-color));
+            stroke-width: 1.5;
+            stroke-dasharray: 2 3;
+        }
+        .diagram .curve {
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .diagram .curve.working {
+            stroke: var(--success-color, var(--primary-color));
+        }
+        .diagram .curve.failing {
+            stroke: var(--error-color);
+        }
+        .diagram .detection {
+            fill: var(--error-color);
+        }
+        .diagram .label {
+            font-size: 11px;
+            fill: var(--secondary-text-color);
+        }
+        .diagram .detection-label {
+            fill: var(--error-color);
+        }
+        .diagram-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 16px;
+            font-size: 0.8125rem;
+            color: var(--secondary-text-color);
+        }
+        .diagram-legend > span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .diagram-legend .swatch {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            flex: 0 0 10px;
+        }
+        .diagram-legend .swatch.expected {
+            background: repeating-linear-gradient(
+                45deg,
+                var(--secondary-text-color) 0 2px,
+                transparent 2px 4px
+            );
+        }
+        .diagram-legend .swatch.working {
+            background: var(--success-color, var(--primary-color));
+        }
+        .diagram-legend .swatch.failing {
+            background: var(--error-color);
+        }
+        .diagram-legend .swatch.window {
+            background: var(--primary-color);
+            opacity: 0.3;
+        }
+        .diagram-note {
+            margin: 6px 0 0;
+            font-size: 0.8125rem;
         }
     `;
 
@@ -275,6 +375,7 @@ export class HeatingFailureConfigCard extends HeatingFailureElement {
                     <h2>${t("config.title")}</h2>
                     ${this._renderScope(payload)} ${this._renderNotice()}
                     ${this._renderFields(payload)}
+                    ${this._renderDiagram(payload)}
                 </div>
                 ${this._renderActions()}
             </ha-card>
@@ -376,6 +477,9 @@ export class HeatingFailureConfigCard extends HeatingFailureElement {
         // following the draft and not the saved values: the values are still
         // written, so an unused setting is not lost.
         const inactive = isFieldInactive(field.key, this._draft);
+        // The template field shows an example in an empty box: `{{ True }}`
+        // says what the field expects without a sentence of explanation.
+        const placeholder = field.placeholder ?? "";
         return html`
             <div class="field">
                 <ha-selector
@@ -387,6 +491,7 @@ export class HeatingFailureConfigCard extends HeatingFailureElement {
                     .value=${this._draft[field.key]}
                     .label=${fieldLabel(field.key, t)}
                     .helper=${helper === undefined ? "" : t(helper)}
+                    .placeholder=${placeholder}
                     .disabled=${this._readOnly || this._busy || inactive}
                     @value-changed=${(event: CustomEvent<{ value: unknown }>) =>
                         this._onFieldChanged(field, event)}
@@ -396,6 +501,32 @@ export class HeatingFailureConfigCard extends HeatingFailureElement {
                     : html`<div class="error">
                           ${translateOr(`error.${error}`, "error.unknown")}
                       </div>`}
+            </div>
+        `;
+    }
+
+    /**
+     * Draw the window of the detection from the current draft.
+     *
+     * The picture follows the draft rather than the saved values, so the user
+     * sees the effect of an edit before saving it. The temperature unit is read
+     * from the field that carries one, and falls back to the unit of the
+     * installation.
+     */
+    private _renderDiagram(payload: ConfigPayload): TemplateResult {
+        const window = detectionWindowOf(this._draft);
+        const unit =
+            payload.fields.find((field) => field.key === "temperature_delta")
+                ?.unit ??
+            (this.hass?.config as { unit_system?: { temperature?: string } })
+                ?.unit_system?.temperature ??
+            "°C";
+        return html`
+            <h3>${t("diagram.title")}</h3>
+            <div class="diagram">
+                ${window === undefined || !isWindowConsistent(window)
+                    ? renderDetectionNote()
+                    : renderDetectionDiagram(window, unit)}
             </div>
         `;
     }

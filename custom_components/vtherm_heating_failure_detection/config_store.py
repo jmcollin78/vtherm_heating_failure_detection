@@ -295,6 +295,8 @@ def _value_matches_field(field: Any, value: Any) -> bool:
         return isinstance(value, (int, float)) and not isinstance(value, bool)
     if field.kind == "text":
         return isinstance(value, str)
+    if field.kind == "template":
+        return isinstance(value, str)
     return True
 
 

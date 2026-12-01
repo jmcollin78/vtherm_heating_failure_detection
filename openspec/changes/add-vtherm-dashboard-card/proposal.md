@@ -16,7 +16,9 @@ Le dashboard VTherm offre désormais des points d'extension par plugin. Le plugi
 - **Table de champs partagée** : les bornes, unités et options de chaque réglage sont décrites une seule fois et consommées à la fois par le formulaire d'options et par la validation des commandes WebSocket.
 - **Édition depuis le dashboard** : trois commandes WebSocket réservées aux administrateurs permettent de lire les valeurs effectives et leur provenance, d'enregistrer un lot de valeurs validées, et de basculer un thermostat entre configuration globale et entrée dédiée.
 - **Widget et page de configuration** : le plugin déclare un widget de thermostat et une page de configuration qui s'insèrent dans le menu d'un thermostat du dashboard, ainsi qu'une page de configuration générale éditée depuis la carte générale. Les écritures passent par les commandes du plugin, le dashboard ne persistant pas les options d'un plugin tiers.
-- **Distribution du bundle** : le bundle frontend est compilé localement et versionné dans le dépôt, faute d'intégration continue Node ; il est servi par une route statique enregistrée au démarrage.
+- **Contenu du widget** : le widget indique ce que la détection surveille à cet instant (chauffage, refroidissement, ou rien) et le temps restant avant la prochaine détection, rapporté au délai configuré. Un thermostat en mode chauffage dont la puissance reste sous le seuil ne surveille rien : c'est l'état du suivi qui est publié, pas le mode HVAC.
+- **Schéma de la fenêtre de détection** : la page de configuration trace le délai en abscisse et la variation de température attendue en ordonnée, avec la droite de la variation attendue, la verticale du délai et deux courbes schématiques — un chauffage qui fonctionne croise la droite avant le délai, un chauffage défaillant ne la croise pas et la panne est déclarée à l'échéance. Le schéma suit le brouillon, donc une valeur en cours de saisie s'y voit avant l'enregistrement. Il est tracé dans le plugin et non par la bibliothèque de schémas du dashboard, dont les identifiants sont figés.
+- **Champ template et exemple** : le réglage du template d'activation devient un vrai champ template, dessiné par l'éditeur de template de Home Assistant et non par une zone de texte. La description du champ porte un exemple (`{{ True }}`), affiché tant que le champ est vide, pour montrer ce qu'il attend sans phrase d'explication. Le libellé français dit « Template » et non « Gabarit ».
 
 ## Capabilities
 
@@ -34,12 +36,9 @@ Le dashboard VTherm offre désormais des points d'extension par plugin. Le plugi
 ## Impact
 
 - `custom_components/vtherm_heating_failure_detection/models.py` : `effective_config()` et `_plugin_configs()` remplacés par une résolution sélective ; `legacy_config()` supprimé.
-- `custom_components/vtherm_heating_failure_detection/const.py` : ajout de la description des champs, des portées et des codes d'erreur ; ajout des constantes de route statique et de version du dashboard.
-- `custom_components/vtherm_heating_failure_detection/config_flow.py` : `_target_overrides()`, `_legacy_central_values()`, `_legacy_target_values()` et les constantes `LEGACY_*` supprimés ; schéma dérivé de la table de champs.
+- `custom_components/vtherm_heating_failure_detection/const.py` : ajout de la description des champs, des portées et des codes d'erreur ; ajout des constantes de route statique et de version du dashboard ; `ConfigField` porte aussi un exemple de saisie (`placeholder`), utilisé par le champ du template d'activation.
+- `custom_components/vtherm_heating_failure_detection/config_flow.py` : `_target_overrides()`, `_legacy_central_values()`, `_legacy_target_values()` et les constantes `LEGACY_*` supprimés ; schéma dérivé de la table de champs, le template d'activation étant dessiné par un sélecteur de template.
 - `custom_components/vtherm_heating_failure_detection/__init__.py` : enregistrement de la route statique et du plugin auprès du dashboard, désenregistrement au déchargement, migration des entrées dédiées.
 - `custom_components/vtherm_heating_failure_detection/manifest.json` : déclaration des dépendances d'ordre `http` et `vtherm_dashboard`, montée de version.
 - Nouveaux modules : `config_store.py` (résolution, validation, écriture, création et suppression des entrées dédiées) et `websocket_api.py` (les trois commandes).
-- Nouveau frontend `ui/` : projet Vite et Lit, widget de thermostat, page de configuration, page de configuration générale, bundle compilé dans `www/`.
-- `custom_components/vtherm_heating_failure_detection/strings.json` et `translations/*.json` : textes des formulaires et des cartes, codes de refus.
-- `tests/` : tests de résolution exclusive, de migration, de validation et des commandes WebSocket.
-- Le capteur agrégé et son identité (`unique_id`, `translation_key`) sont inchangés : la refonte ne modifie aucune entité existante.
+- Nouveau frontend `ui/` : projet Vite et Lit, widget de thermostat, page de configuration, page de configuration générale, schéma de la fenêtre de détection (`detection-diagram.ts`), bundle compilé dans `www/`.

@@ -50,6 +50,48 @@ Le plugin SHALL contribuer un widget à l'emplacement du widget de thermostat du
 - **WHEN** le thermostat du widget n'expose pas les données du plugin
 - **THEN** le widget affiche un état non configuré plutôt qu'une erreur
 
+### Requirement: Contenu informatif du widget de thermostat
+
+Le widget SHALL indiquer ce que la détection surveille à l'instant affiché — chauffage, refroidissement, ou aucune surveillance en cours.
+
+Cet état SHALL être lu dans la période de suivi publiée par le plugin, et non déduit du mode de fonctionnement du thermostat : un thermostat en mode chauffage dont la puissance reste sous le seuil de chauffage ne surveille rien.
+
+#### Scenario: Surveillance du chauffage en cours
+- **WHEN** le thermostat du widget suit une période de chauffage
+- **THEN** le widget indique que la surveillance porte sur le chauffage
+
+#### Scenario: Surveillance du refroidissement en cours
+- **WHEN** le thermostat du widget suit une période de refroidissement
+- **THEN** le widget indique que la surveillance porte sur le refroidissement
+
+#### Scenario: Aucune surveillance en cours
+- **WHEN** le thermostat du widget n'est engagé dans aucune période de suivi
+- **THEN** le widget indique qu'aucune surveillance n'est en cours
+
+#### Scenario: Chauffage sous son seuil
+- **WHEN** le thermostat est en mode chauffage sans période de suivi active
+- **THEN** le widget n'annonce pas de surveillance du chauffage
+
+### Requirement: Échéance de la prochaine détection
+
+Lorsqu'une période de suivi est en cours, le widget SHALL afficher le temps restant avant la prochaine détection, et le rapporter au délai configuré lorsque celui-ci est lisible. Sans suivi en cours, aucune échéance SHALL être affichée.
+
+#### Scenario: Délai configuré connu
+- **WHEN** le délai de détection configuré est lisible pour le thermostat du widget
+- **THEN** le temps restant est présenté par rapport à ce délai
+
+#### Scenario: Délai configuré inconnu
+- **WHEN** le délai de détection configuré n'est pas lisible pour le thermostat du widget
+- **THEN** le temps restant est affiché seul, sans total inventé
+
+#### Scenario: Aucune échéance sans suivi
+- **WHEN** aucune période de suivi n'est en cours
+- **THEN** le widget n'affiche aucun temps restant
+
+#### Scenario: Échéance imminente
+- **WHEN** le temps restant est inférieur à une minute
+- **THEN** le widget affiche une minute et non zéro minute
+
 ### Requirement: Contribution d'une page de configuration par thermostat
 
 Le plugin SHALL contribuer une page de configuration à l'emplacement de configuration d'un thermostat du dashboard. La page SHALL présenter la provenance des valeurs effectives du thermostat, les réglages éditables, et l'action de bascule entre configuration globale et personnalisation.
@@ -61,6 +103,40 @@ Le plugin SHALL contribuer une page de configuration à l'emplacement de configu
 #### Scenario: Thermostat personnalisé
 - **WHEN** un thermostat possède une entrée dédiée
 - **THEN** la page indique que les valeurs proviennent de l'entrée dédiée et propose l'action de retour aux valeurs globales
+
+### Requirement: Schéma de la fenêtre de détection
+
+La page de configuration d'un thermostat SHALL tracer un schéma de la fenêtre de détection : le temps écoulé en abscisse, la variation de température depuis le début de la période en ordonnée, et des repères pour la variation attendue et le délai de détection.
+
+Le schéma SHALL distinguer le cas d'un chauffage qui atteint la variation attendue avant le délai de celui d'un chauffage qui ne l'atteint pas, où la panne est déclarée à l'échéance.
+
+#### Scenario: Schéma tracé
+- **WHEN** un délai d'au moins une minute et une variation attendue positive ou nulle sont affichés
+- **THEN** la page trace le schéma avec le délai et la variation attendue en clair
+
+#### Scenario: Suivi du brouillon
+- **WHEN** l'utilisateur modifie le délai ou la variation attendue sans enregistrer
+- **THEN** le schéma reflète la nouvelle valeur avant l'enregistrement
+
+#### Scenario: Réglage vidé
+- **WHEN** un des deux réglages que le schéma représente est vidé
+- **THEN** la page affiche une explication à la place du schéma plutôt qu'une figure incomplète
+
+#### Scenario: Seuil de chauffage connu
+- **WHEN** le seuil de puissance de chauffage est lisible
+- **THEN** la page rappelle sous le schéma que la surveillance exige de dépasser ce seuil
+
+### Requirement: Caractère indicatif du schéma
+
+Le schéma SHALL être présenté comme indicatif et n'afficher aucune mesure réelle : la vitesse de montée d'une pièce n'est pas connue de l'intégration, et les courbes servent à comparer deux cas, non à mesurer.
+
+#### Scenario: Note d'avertissement
+- **WHEN** le schéma est tracé
+- **THEN** une note sous le schéma indique qu'il est indicatif
+
+#### Scenario: Aucune mesure affichée
+- **WHEN** le schéma est tracé
+- **THEN** il n'affiche aucune température relevée ni aucune durée mesurée
 
 ### Requirement: Contribution d'une page de configuration générale
 

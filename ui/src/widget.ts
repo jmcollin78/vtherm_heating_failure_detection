@@ -10,12 +10,18 @@
  */
 
 import type { ThermostatProps } from "@vtherm/dashboard-sdk";
-import { css, html } from "lit";
+import { css, html, nothing } from "lit";
 import type { TemplateResult } from "lit";
 
 import { HeatingFailureElement } from "./base.js";
-import { failureStateOf, isDetectedThermostat } from "./entities.js";
-import type { FailureState } from "./entities.js";
+import {
+    activeTrackingOf,
+    detectionDelayOf,
+    failureStateOf,
+    isDetectedThermostat,
+    watchStateOf,
+} from "./entities.js";
+import type { FailureState, WatchState } from "./entities.js";
 import { t } from "./translations.js";
 import type { MessageKey } from "./translations.js";
 
@@ -33,6 +39,13 @@ const STATE_ICONS: Readonly<Record<FailureState, string>> = {
     cooling: "mdi:snowflake-off",
     healthy: "mdi:radiator",
     unconfigured: "mdi:help-circle-outline",
+};
+
+/** The translation key of each thing the detection can watch. */
+const WATCH_KEYS: Readonly<Record<WatchState, MessageKey>> = {
+    heating: "widget.watch.heating",
+    cooling: "widget.watch.cooling",
+    none: "widget.watch.none",
 };
 
 /** The widget of the failure detection of one thermostat. */
@@ -110,6 +123,7 @@ export class HeatingFailureWidget extends HeatingFailureElement {
         }
 
         const state = failureStateOf(hass, this.thermostatId);
+        const watch = watchStateOf(hass, this.thermostatId);
         return html`
             <h2>${t("widget.title")}</h2>
             ${this._renderState(state)}
@@ -122,6 +136,8 @@ export class HeatingFailureWidget extends HeatingFailureElement {
                     t("widget.cooling"),
                     this._marker(state === "cooling"),
                 )}
+                ${this._entry(t("widget.watch"), t(WATCH_KEYS[watch]))}
+                ${this._renderCountdown(watch)}
             </dl>
         `;
     }
@@ -141,6 +157,38 @@ export class HeatingFailureWidget extends HeatingFailureElement {
         return active ? t("widget.active") : t("widget.inactive");
     }
 
+    /**
+     * The time left before the next detection, when a period is running.
+     *
+     * The row is omitted rather than shown empty when nothing is watched: a
+     * "—" would suggest a delay that is not counting, while the absence says
+     * plainly that no verdict is pending.
+     */
+    private _renderCountdown(watch: WatchState): TemplateResult | typeof nothing {
+        const hass = this.hass;
+        if (watch === "none" || hass === undefined) {
+            return nothing;
+        }
+        const tracking = activeTrackingOf(hass, this.thermostatId);
+        const remaining = tracking.remainingMinutes;
+        const delay = detectionDelayOf(hass, this.thermostatId);
+        // The total delay is shown next to the remaining time when it is known:
+        // "in 12 min" alone does not say whether the verdict is near or far, and
+        // "in 12 min / 15 min" answers that without a second row.
+        const text =
+            remaining === undefined
+                ? t("widget.countdown.unknown")
+                : delay === undefined
+                  ? t("widget.countdown", {
+                        minutes: formatMinutes(remaining),
+                    })
+                  : t("widget.countdown.of", {
+                        minutes: formatMinutes(remaining),
+                        total: formatMinutes(delay),
+                    });
+        return html`${this._entry(t("widget.countdown.label"), text)}`;
+    }
+
     /** One label-value pair. */
     private _entry(label: string, value: string): TemplateResult {
         return html`
@@ -148,4 +196,18 @@ export class HeatingFailureWidget extends HeatingFailureElement {
             <dd>${value}</dd>
         `;
     }
+}
+
+/**
+ * A duration in minutes, rounded to the nearest whole minute.
+ *
+ * The manager rounds to a tenth of a minute; a card that showed `14.3 min`
+ * would suggest a precision the detection does not have, while `15 min` reads
+ * as the countdown a user expects. A value under a minute is kept at `1`, so a
+ * pending verdict is never shown as `0 min`, which reads as finished.
+ *
+ * @param minutes - The remaining time, in minutes.
+ */
+function formatMinutes(minutes: number): number {
+    return Math.max(1, Math.round(minutes));
 }

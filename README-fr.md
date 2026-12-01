@@ -23,6 +23,7 @@ Les seuils de puissance sont des fractions entre `0` et `1` : `0.80` correspond 
 - Home Assistant avec [Versatile Thermostat](https://github.com/jmcollin/versatile_thermostat) installé et configuré.
 - Un VTherm utilisant un algorithme proportionnel.
 - `vtherm_api` version `0.13.1` ou supérieure.
+- Facultatif : [Versatile Thermostat Dashboard](https://github.com/bontiv/vtherm_dashboard) pour disposer de la carte dans le tableau de bord. La détection fonctionne sans lui.
 
 Le plugin dépend de l'intégration `versatile_thermostat` et ne commande aucun équipement : il observe l'état du VTherm et signale les anomalies.
 
@@ -113,13 +114,15 @@ Si les réglages historiques d'un thermostat ne sont plus lisibles au moment de 
 
 ## Carte du tableau de bord
 
-Lorsque [Versatile Thermostat Dashboard](https://github.com/jmcollin/vtherm_dashboard) est installé, le plugin y déclare trois contributions : un widget par thermostat, une page de configuration par thermostat, et une page de configuration générale.
+Le plugin est compatible avec [Versatile Thermostat Dashboard](https://github.com/bontiv/vtherm_dashboard). Lorsque ce tableau de bord est installé, le plugin y déclare trois contributions : un widget par thermostat, une page de configuration par thermostat, et une page de configuration générale.
 
-Le widget affiche l'état de la détection pour un thermostat : panne de chauffe active, panne de froid active, aucune panne, ou détection non configurée. Il n'est proposé que pour les thermostats qui possèdent le capteur de panne du plugin.
+La compatibilité avec le tableau de bord est déclarée par `DASHBOARD_VERSION` dans `const.py` : versions `>=0.2.0-0,<1.0`. Le plugin vérifie que le domaine `vtherm_dashboard` est chargé avant de déclarer quoi que ce soit, et son manifeste place `vtherm_dashboard` dans `after_dependencies` : un tableau de bord installé plus tard est donc pris en compte au rechargement suivant, sans réinstallation.
 
-La page de configuration permet de lire et modifier les valeurs sans passer par les formulaires d'options. Elle indique d'où viennent les valeurs affichées, propose de personnaliser le thermostat (en portée globale) ou de revenir aux valeurs globales (en portée dédiée), et bascule immédiatement, sans attendre un enregistrement. Un enregistrement est atomique : si une seule valeur est refusée, aucune n'est écrite, et le refus est signalé sur le champ concerné. Les commandes du dashboard sont réservées aux administrateurs.
+Le widget affiche l'état de la détection pour un thermostat — panne de chauffe active, panne de froid active, aucune panne, ou détection non configurée — puis ce que la détection surveille à cet instant (chauffage, refroidissement, ou rien) et, lorsqu'une période de suivi est en cours, le temps restant avant la prochaine détection rapporté au délai configuré. Il n'est proposé que pour les thermostats qui possèdent le capteur de panne du plugin.
 
-Le paquet du dashboard n'est pas nécessaire au fonctionnement de la détection : sans lui, le plugin se contente des formulaires d'options et des capteurs.
+La page de configuration permet de lire et modifier les valeurs sans passer par les formulaires d'options. Elle indique d'où viennent les valeurs affichées, propose de personnaliser le thermostat (en portée globale) ou de revenir aux valeurs globales (en portée dédiée), et bascule immédiatement, sans attendre un enregistrement. Sous les champs, elle trace la fenêtre de détection — le délai le long de l'axe du temps, la variation attendue le long de l'axe des températures, et deux courbes schématiques, l'une où le chauffage fonctionne, l'autre où il échoue — afin que les deux réglages se lisent ensemble. Un enregistrement est atomique : si une seule valeur est refusée, aucune n'est écrite, et le refus est signalé sur le champ concerné. Les commandes du dashboard sont réservées aux administrateurs.
+
+Le tableau de bord reste facultatif. Sans lui, la détection fonctionne à l'identique : le plugin se contente des formulaires d'options et des capteurs. Ses contributions sont également absentes du tableau de bord lorsqu'il n'est pas installé, sans aucune erreur dans le journal.
 
 ## Entités, attributs et événements
 
@@ -173,11 +176,11 @@ Les tests Python couvrent la résolution des valeurs, la validation, les command
 pytest -q
 ```
 
-Le frontend se trouve dans [ui/](ui/) : Vite, TypeScript, Lit et Vitest. Le bundle produit alimente `custom_components/vtherm_heating_failure_detection/www/` et n'est pas versionné à la main.
+Le frontend se trouve dans [ui/](ui/) : Vite, TypeScript, Lit et Vitest. Le bundle produit alimente `custom_components/vtherm_heating_failure_detection/www/` : il est **committé** avec ses sources, faute d'intégration continue Node dans ce dépôt. Voir [ui/README.md](ui/README.md).
 
 ```bash
 cd ui
 npm install
 npm test
-npm run build
+npm run build   # puis committer le bundle produit avec ses sources
 ```

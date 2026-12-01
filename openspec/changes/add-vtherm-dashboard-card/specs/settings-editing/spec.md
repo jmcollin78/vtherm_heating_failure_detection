@@ -35,8 +35,24 @@ La réponse de lecture SHALL décrire chaque champ affichable par sa clé, son t
 - **THEN** le champ est décrit avec son minimum `0`, son maximum `1` et son pas
 
 #### Scenario: Champ texte libre
+- **WHEN** la description est renvoyée pour un champ texte sans exemple de saisie
+- **THEN** le champ est décrit comme un texte sans borne numérique et sans exemple
+
+### Requirement: Type et exemple de saisie des champs
+
+La description d'un champ SHALL porter son type de saisie et, lorsqu'une forme attendue aide l'utilisateur, un exemple de valeur. Le template d'activation SHALL être décrit comme un champ template, distinct d'un champ texte, afin que la carte le dessine avec l'éditeur de template de Home Assistant, et SHALL porter l'exemple `{{ True }}` tant qu'aucune valeur n'est saisie.
+
+#### Scenario: Template d'activation
 - **WHEN** la description est renvoyée pour le champ du template d'activation
-- **THEN** le champ est décrit comme un texte sans borne numérique
+- **THEN** le champ est décrit avec le type `template` et l'exemple `{{ True }}`
+
+#### Scenario: Champ sans exemple
+- **WHEN** la description est renvoyée pour un champ qu'aucun exemple n'aide à remplir
+- **THEN** le champ ne porte aucun exemple et la carte n'affiche aucune amorce
+
+#### Scenario: Chaîne acceptée des deux types
+- **WHEN** un template ou un texte est enregistré
+- **THEN** une chaîne est acceptée pour les deux types, la différence portant sur le contrôle de saisie et non sur la validation
 
 ### Requirement: Enregistrement d'un lot de valeurs
 

@@ -42,6 +42,12 @@ export interface FieldPayload {
     readonly unit?: string;
     /** The accepted values, for an enumerated kind. */
     readonly options?: readonly string[];
+    /**
+     * Text shown in the empty control, as an example of what the field accepts.
+     * A template field shows `{{ True }}`, so the box never looks like a free
+     * text where anything goes.
+     */
+    readonly placeholder?: string;
 }
 
 /** What the three commands answer. */

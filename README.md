@@ -23,6 +23,7 @@ Power thresholds are fractions between `0` and `1`: `0.80` means `80%` and `1.0`
 - Home Assistant with [Versatile Thermostat](https://github.com/jmcollin/versatile_thermostat) installed and configured.
 - A VTherm using a proportional algorithm.
 - `vtherm_api` version `0.13.1` or later.
+- Optional: [Versatile Thermostat Dashboard](https://github.com/bontiv/vtherm_dashboard) to get the card in the dashboard. Detection works without it.
 
 The plugin depends on the `versatile_thermostat` integration and does not control equipment. It observes VTherm state and reports anomalies.
 
@@ -113,13 +114,15 @@ If the legacy settings of a thermostat are no longer readable at migration time,
 
 ## Dashboard card
 
-When [Versatile Thermostat Dashboard](https://github.com/jmcollin/vtherm_dashboard) is installed, the plugin declares three contributions there: a per-thermostat widget, a per-thermostat configuration page, and a general configuration page.
+The plugin is compatible with [Versatile Thermostat Dashboard](https://github.com/bontiv/vtherm_dashboard). When that dashboard is installed, the plugin declares three contributions there: a per-thermostat widget, a per-thermostat configuration page, and a general configuration page.
 
-The widget shows the detection state for a thermostat: active heating failure, active cooling failure, no failure, or detection not configured. It is only offered for thermostats that have the plugin's failure sensor.
+Compatibility with the dashboard is declared as `DASHBOARD_VERSION` in `const.py`: versions `>=0.2.0-0,<1.0`. The plugin checks that the `vtherm_dashboard` domain is loaded before declaring anything, and its manifest lists `vtherm_dashboard` in `after_dependencies`, so a dashboard installed later is picked up at the next reload rather than requiring a reinstall.
 
-The configuration page reads and writes the values without going through the options forms. It shows where the displayed values come from, offers to personalise the thermostat (in global scope) or to return to the global values (in dedicated scope), and switches immediately, without waiting for a save. A save is atomic: if a single value is refused, none is written, and the refusal is reported at the faulty field. The dashboard commands are restricted to administrators.
+The widget shows the detection state for a thermostat — active heating failure, active cooling failure, no failure, or detection not configured — followed by what the detection is watching right now (heating, cooling, or nothing) and, when a tracking period is running, the time remaining before the next detection against the configured delay. It is only offered for thermostats that have the plugin's failure sensor.
 
-The dashboard bundle is not required for detection to work: without it, the plugin relies on the options forms and the sensors alone.
+The configuration page reads and writes the values without going through the options forms. It shows where the displayed values come from, offers to personalise the thermostat (in global scope) or to return to the global values (in dedicated scope), and switches immediately, without waiting for a save. Below the fields it draws the detection window — the delay along the time axis, the expected change along the temperature axis, and two schematic curves, one where heating works and one where it fails — so that the two settings can be read together. A save is atomic: if a single value is refused, none is written, and the refusal is reported at the faulty field. The dashboard commands are restricted to administrators.
+
+The dashboard is optional. Without it, detection works unchanged: the plugin relies on the options forms and the sensors alone. Its contributions are also absent from the dashboard when the dashboard is not installed, without any error in the log.
 
 ## Entities, Attributes, and Events
 
@@ -173,11 +176,11 @@ The Python tests cover value resolution, validation, the dashboard commands, the
 pytest -q
 ```
 
-The frontend lives in [ui/](ui/): Vite, TypeScript, Lit and Vitest. The produced bundle feeds `custom_components/vtherm_heating_failure_detection/www/` and is not hand-edited.
+The frontend lives in [ui/](ui/): Vite, TypeScript, Lit and Vitest. The produced bundle feeds `custom_components/vtherm_heating_failure_detection/www/` and is **committed** with its sources, since this repository has no Node CI. See [ui/README.md](ui/README.md).
 
 ```bash
 cd ui
 npm install
 npm test
-npm run build
+npm run build   # then commit the produced bundle with its sources
 ```

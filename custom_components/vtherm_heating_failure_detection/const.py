@@ -70,7 +70,8 @@ class ConfigField:
 
     #: Key of the value in the config entry data.
     key: str
-    #: Kind of control: ``number``, ``integer``, ``boolean`` or ``text``.
+    #: Kind of control: ``number``, ``integer``, ``boolean``, ``text`` or
+    #: ``template`` for a Jinja template.
     kind: str
     #: Smallest accepted value, for a numeric field.
     min: float | None = None
@@ -82,6 +83,10 @@ class ConfigField:
     unit: str | None = None
     #: Allowed values of an enumerated field.
     options: tuple[str, ...] = ()
+    #: Text shown in an empty control, as a hint of what the field accepts.
+    #: An example is worth more than a sentence for a template: the user sees
+    #: what a valid answer looks like before typing one.
+    placeholder: str | None = None
 
     @property
     def numeric(self) -> bool:
@@ -97,7 +102,12 @@ CONFIG_FIELDS: tuple[ConfigField, ...] = (
     ConfigField(CONF_COOLING_PERCENT_THRESHOLD, "number", 0.0, 1.0, 0.01),
     ConfigField(CONF_TEMPERATURE_DELTA, "number", 0.0, 5.0, 0.01, "°C"),
     ConfigField(CONF_DELAY_MINUTES, "integer", 1.0, 1440.0, 1.0, "min"),
-    ConfigField(CONF_ACTIVATION_TEMPLATE, "text"),
+    # A template is drawn as a template field, not as a plain text: it is a
+    # Jinja expression, and Home Assistant's editor gives it syntax
+    # highlighting, entity completion and a preview. The placeholder is the
+    # smallest template that is always true, so an empty field still shows what
+    # the box expects.
+    ConfigField(CONF_ACTIVATION_TEMPLATE, "template", placeholder="{{ True }}"),
 )
 
 #: The config fields by key.

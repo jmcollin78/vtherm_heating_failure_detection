@@ -51,6 +51,7 @@
 - [x] 8.2 Implémenter `ui/src/main.ts` déclarant le plugin avec la garde de double définition, `ensureHaControls()` et les trois contributions (`thermostat_widget`, `thermostat_config`, `general_config`) rangées dans le groupe des fonctionnalités, avec `save_actions: "component"`. Vérifier par test unitaire que le module ne déclare chaque contribution qu'une fois et que les trois contributions sont présentes.
 - [x] 8.3 Implémenter `ui/src/entities.ts` avec le prédicat de visibilité basé sur la présence du capteur de panne et l'extraction des états de panne chauffage et refroidissement par clé d'attribut. Vérifier par test que le widget est proposé quand le capteur existe et qu'il ne l'est pas sinon.
 - [x] 8.4 Implémenter le widget de thermostat affichant l'état chauffage, l'état refroidissement, un état sain et un état non configuré. Vérifier par test que chaque état produit le libellé attendu.
+- [x] 8.5 Enrichir le widget de l'état de surveillance en cours (chauffage, refroidissement, aucune) lu dans les attributs de suivi du plugin, et du temps restant avant la prochaine détection rapporté au délai configuré. Vérifier par test que le chauffage et le refroidissement en cours sont distingués, qu'aucune ligne de décompte n'est dessinée sans suivi, que le délai configuré sert de total quand il est lisible, et qu'une échéance imminente affiche une minute et jamais zéro.
 
 ## 9. Frontend : page de configuration
 
@@ -58,11 +59,15 @@
 - [x] 9.2 Implémenter la page de configuration par thermostat : affichage de la provenance, rendu des champs depuis la description serveur, action de bascule de portée et lien vers la configuration générale. Vérifier par test que la page propose « personnaliser » en portée globale et « revenir aux valeurs globales » en portée dédiée.
 - [x] 9.3 Implémenter l'enregistrement par lot avec affichage des refus par champ et relecture des valeurs après succès. Vérifier par test qu'un refus conserve les valeurs affichées et marque le champ fautif.
 - [x] 9.4 Implémenter la page de configuration générale éditant l'entrée globale, sans action de bascule de portée. Vérifier par test que la page ne rend aucun bouton de bascule.
+- [x] 9.5 Tracer dans `ui/src/detection-diagram.ts` le schéma de la fenêtre de détection : délai en abscisse, variation de température attendue en ordonnée, droite de la variation attendue, verticale du délai et deux courbes distinguant un chauffage qui atteint la variation attendue avant le délai d'un chauffage qui ne l'atteint pas. Vérifier par test que le délai, la variation et l'échéance figurent dans le tracé, que le schéma porte un intitulé accessible, et qu'une fenêtre inapplicable affiche la note à la place du schéma.
+- [x] 9.6 Insérer le schéma dans la page de configuration d'un thermostat, à la suite des champs, en le calculant depuis le brouillon et en lisant l'unité de température du champ qui en porte une. Vérifier par test que le schéma suit une valeur modifiée avant enregistrement et que la note remplace le tracé quand un réglage est vidé.
 
 ## 10. Traductions et documentation
 
 - [x] 10.1 Ajouter les textes des cartes et des refus dans `strings.json` et dans les cinq traductions (`en`, `fr`, `de`, `cs`, `pl`), avec repli sur l'anglais. Vérifier par test que chaque clé présente en français existe en anglais et qu'aucune clé n'est orpheline entre `strings.json` et le frontend.
 - [x] 10.2 Documenter dans `README.md` et `README-fr.md` le nouveau modèle (configuration globale obligatoire, personnalisation complète, absence d'héritage partiel), la rupture de couverture des thermostats historiques et la présence du widget dans le dashboard. Vérifier que la section de rupture décrit explicitement le cas d'un thermostat couvert uniquement par les réglages historiques du core.
+- [x] 10.3 Renommer le libellé français du template d'activation en « Template » dans le catalogue du frontend et dans `translations/fr.json`, et vérifier qu'aucune occurrence de « gabarit » ne subsiste ni dans les sources ni dans le bundle compilé.
+- [x] 10.4 Décrire le template d'activation comme un champ de type `template` portant l'exemple `{{ True }}`, dessiné par le sélecteur de template du formulaire d'options et par l'éditeur de template de la carte. Vérifier par test que la table de champs décrit ce type et cet exemple, que la charge utile de lecture les transporte, et que le bundle ne code ni l'un ni l'autre en dur.
 
 ## 11. Vérification d'intégration
 

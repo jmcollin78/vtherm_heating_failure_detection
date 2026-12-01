@@ -435,3 +435,95 @@ describe("the general configuration card", () => {
         expect(textOf(card)).toContain(en["config.no_entry"]);
     });
 });
+
+describe("the picture of the detection window", () => {
+    /** The two settings the picture draws, with the unit the card reads. */
+    const WINDOW_FIELDS: readonly FieldPayload[] = [
+        ...FIELDS,
+        { key: "delay_minutes", kind: "integer", unit: "min" },
+        { key: "temperature_delta", kind: "number", unit: "°C" },
+    ];
+
+    /** Draw the thermostat card on values that include the two settings. */
+    async function drawWindow(
+        values: Readonly<Record<string, unknown>>,
+    ): Promise<HeatingFailureConfigCard> {
+        const hass = createFakeHass();
+        hass.setWebSocketHandler(() => ({
+            thermostat: THERMOSTAT_ID,
+            scope: "dedicated",
+            entry_id: "dedicated-entry",
+            values,
+            fields: WINDOW_FIELDS,
+        }));
+        return drawCard(hass, THERMOSTAT_ID);
+    }
+
+    it("draws the delay and the expected change the settings describe", async () => {
+        const card = await drawWindow({
+            delay_minutes: 15,
+            temperature_delta: 0.5,
+            heating_percent_threshold: 0.3,
+        });
+
+        // The picture is the answer to "when does a failure get declared?": it
+        // has to be drawn, and to carry the two numbers it is built from.
+        expect(card.shadowRoot?.querySelector("svg")).not.toBeNull();
+        expect(textOf(card)).toContain(en["diagram.title"]);
+        expect(textOf(card)).toContain(en["diagram.delay"].replace("{minutes}", "15"));
+        expect(textOf(card)).toContain("0.5 °C");
+    });
+
+    it("explains the picture instead of drawing it when a setting is cleared", async () => {
+        // A cleared delay would draw a transition at the instant the tracking
+        // starts: the note says why no picture is shown rather than invent one.
+        const card = await drawWindow({ temperature_delta: 0.5 });
+
+        expect(card.shadowRoot?.querySelector("svg")).toBeNull();
+        expect(textOf(card)).toContain(en["diagram.none"]);
+    });
+});
+
+describe("the example shown in an empty field", () => {
+    it("passes the placeholder of the integration to the control", async () => {
+        const hass = createFakeHass();
+        hass.setWebSocketHandler(() => ({
+            thermostat: THERMOSTAT_ID,
+            scope: "dedicated",
+            entry_id: "dedicated-entry",
+            values: { activation_template: "" },
+            fields: [
+                ...FIELDS,
+                {
+                    key: "activation_template",
+                    kind: "template",
+                    placeholder: "{{ True }}",
+                },
+            ],
+        }));
+
+        const card = await drawCard(hass, THERMOSTAT_ID);
+        const selector = selectorOf(
+            card,
+            en["field.activation_template"],
+        ) as { placeholder?: string; selector?: unknown } | undefined;
+
+        // The hint comes with the field description, like its bounds: the card
+        // does not carry a copy of it that a newer bundle could outdate.
+        expect(selector?.placeholder).toBe("{{ True }}");
+        expect(selector?.selector).toMatchObject({ template: {} });
+    });
+
+    it("leaves the box without a hint when the field carries none", async () => {
+        const hass = createFakeHass();
+        serve(hass, { dedicated: { ...GLOBAL_VALUES }, writes: 0 });
+
+        const card = await drawCard(hass, THERMOSTAT_ID);
+        const selector = selectorOf(
+            card,
+            en["field.heating_percent_threshold"],
+        ) as { placeholder?: string } | undefined;
+
+        expect(selector?.placeholder).toBe("");
+    });
+});

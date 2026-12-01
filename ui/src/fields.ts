@@ -44,6 +44,11 @@ export function definitionOf(
                 key: field.key,
                 options: optionsOf(field, labelOf),
             };
+        case "template":
+            // A Jinja expression, drawn by the template editor of Home
+            // Assistant: syntax highlighting, entity completion and a preview,
+            // which a plain text box would not give.
+            return { type: "template", key: field.key };
         case "text":
             return { type: "text", key: field.key };
         default:

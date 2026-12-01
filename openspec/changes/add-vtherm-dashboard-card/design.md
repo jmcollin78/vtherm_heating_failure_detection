@@ -70,9 +70,13 @@ Le dashboard ne persiste pas les options d'un plugin tiers : `save_actions: "com
 
 ### D3 — Table de champs partagée dans `const.py`
 
-**Décision** : une dataclass gelée `ConfigField(key, kind, min, max, step, unit, options)` et un tuple `CONFIG_FIELDS` dans `const.py`, consommés par le schéma du formulaire d'options, par la validation des commandes WebSocket, et sérialisés vers la carte.
+**Décision** : une dataclass gelée `ConfigField(key, kind, min, max, step, unit, options, placeholder)` et un tuple `CONFIG_FIELDS` dans `const.py`, consommés par le schéma du formulaire d'options, par la validation des commandes WebSocket, et sérialisés vers la carte.
 
 **Pourquoi** : la carte doit dessiner des contrôles justes sans dupliquer les bornes, et une valeur acceptée par un formulaire doit être acceptée par une écriture. Une seule table rend la divergence impossible.
+
+`placeholder` suit la même logique : l'exemple affiché dans un champ vide est une propriété du champ, pas de la carte. Le champ du template d'activation porte `{{ True }}`, ce qui montre la forme attendue sans ajouter de phrase d'explication. Un champ sans exemple sérialise `None` et la carte n'affiche aucune amorce.
+
+`kind` distingue `template` de `text` : les deux valident une chaîne, mais le premier est dessiné par `selector.TemplateSelector()` côté formulaire et par le type `template` du SDK côté carte, donc par l'éditeur de template de Home Assistant — coloration syntaxique, complétion d'entités et aperçu, qu'une zone de texte nue ne donne pas.
 
 **Alternative écartée** : deux jeux de bornes, un par chemin d'écriture. Écarté : c'est précisément la source de dérive constatée sur d'autres intégrations, et la carte afficherait des bornes différentes de celles du formulaire.
 
@@ -131,6 +135,30 @@ Le dashboard ne persiste pas les options d'un plugin tiers : `save_actions: "com
 **Pourquoi** : avec la résolution exclusive, le capteur n'existe que pour un thermostat couvert. Le prédicat est donc exact par construction, sans interroger la configuration.
 
 **Alternative écartée** : lire la provenance par une commande de configuration dans le prédicat de visibilité. Écarté : le prédicat est évalué de façon synchrone au rendu, une lecture asynchrone y serait coûteuse et instable.
+
+### D11 — Contenu du widget : le suivi en cours, pas le mode HVAC
+
+**Décision** : le widget lit la période de suivi que le gestionnaire tient à jour (`is_tracking`, `elapsed_time_min`, `remaining_time_min`) pour dire ce que la détection surveille — chauffage, refroidissement, ou rien — et le temps restant avant la prochaine détection. Le temps restant est rapporté au délai configuré, lu dans l'attribut `detection_delay_min`.
+
+**Pourquoi** : un thermostat en mode `heat` dont la puissance reste sous le seuil de chauffage ne surveille rien ; déduire l'état du mode afficherait « surveillance chauffage » sur un thermostat que la détection ignore. Les attributs du suivi donnent la réponse exacte et sont déjà publiés, donc le widget n'ajoute aucune commande.
+
+**Conséquence assumée** : le temps restant affiché est un compte à rebours issu de la dernière publication d'attributs. Il se rafraîchit avec le thermostat, pas à la seconde ; un décompte affiché peut donc précéder de quelques dizaines de secondes la détection réelle. C'est acceptable pour un indicateur de prochaine échéance, et la détection reste seule juge de la panne.
+
+**Détail d'affichage** : les minutes restantes sont arrondies à l'unité avec un plancher de `1`, pour qu'une échéance imminente ne s'affiche jamais « 0 min ». Quand le délai configuré est lisible, la ligne dit « 12 min sur 15 » ; sinon elle dit seulement « 12 min », plutôt que d'inventer un total. Sans suivi en cours, aucune ligne de décompte n'est dessinée.
+
+**Alternative écartée** : dériver l'état du mode HVAC (`heat` / `cool` / `off`). Écarté : faux dans le cas courant d'un thermostat chauffant sous son seuil, et incapable de distinguer un thermostat en attente d'un thermostat en suivi.
+
+### D12 — Schéma de la fenêtre de détection, tracé dans le plugin
+
+**Décision** : la page de configuration trace un schéma en SVG inline : le temps en abscisse, la variation de température depuis le début de la période en ordonnée, une droite pointillée à la variation attendue, une verticale au délai, et deux courbes — un chauffage qui fonctionne croisant la droite avant le délai, un chauffage défaillant restant sous la droite jusqu'à l'échéance, où la panne est déclarée. Le schéma suit le brouillon de la carte, donc une valeur en cours de saisie s'y voit avant enregistrement.
+
+**Pourquoi** : les deux réglages ne prennent sens qu'ensemble — le délai seul ne dit pas ce qui est comparé, la variation seule ne dit pas quand le verdict tombe. Le schéma répond en une image à « quand une panne est-elle déclarée ? », ce que deux champs numériques côte à côte ne font pas.
+
+**Conséquence assumée** : le tracé est schématique. L'intégration ne peut pas prédire la vitesse de montée d'une pièce ; les courbes sont une droite pour le cas qui fonctionne et une ligne quasi plate pour le cas défaillant, choisies pour être comparées et non mesurées. Une note sous le schéma le dit, et le schéma n'affiche aucune valeur mesurée.
+
+**Robustesse** : un réglage vidé ou incohérent (délai nul, variation négative) remplace le schéma par une note expliquant pourquoi il n'est pas tracé, plutôt que de dessiner une figure qui contredirait les champs voisins. Un seuil de puissance chauffage connu ajoute une phrase rappelant que le suivi exige de dépasser ce seuil.
+
+**Alternative écartée** : réutiliser la bibliothèque de schémas du dashboard. Écarté : elle illustre les réglages de Versatile Thermostat sous des identifiants figés, qu'un plugin ne peut pas étendre ; le plugin pellet trace de la même façon son propre SVG inline, ce qui garde le schéma dans le bundle du plugin et sous sa responsabilité.
 
 ## Risks / Trade-offs
 

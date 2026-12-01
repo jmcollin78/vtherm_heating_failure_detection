@@ -10,7 +10,7 @@
           "cooling_percent_threshold": "Seuil de refroidissement",
           "temperature_delta": "Variation minimale de température attendue",
           "delay_minutes": "Délai de détection (minutes)",
-          "activation_template": "Modèle d'activation"
+          "activation_template": "Template d'activation"
         }
       },
       "thermostat": {
@@ -23,7 +23,7 @@
           "cooling_percent_threshold": "Seuil de refroidissement (%)",
           "temperature_delta": "Variation minimale de température attendue",
           "delay_minutes": "Délai de détection (minutes)",
-          "activation_template": "Modèle d'activation"
+          "activation_template": "Template d'activation"
         }
       },
       "thermostat_options": {
@@ -35,7 +35,7 @@
           "cooling_percent_threshold": "Seuil de refroidissement",
           "temperature_delta": "Variation minimale de température attendue",
           "delay_minutes": "Délai de détection (minutes)",
-          "activation_template": "Modèle d'activation"
+          "activation_template": "Template d'activation"
         }
       },
       "init": {
@@ -46,7 +46,7 @@
           "cooling_percent_threshold": "Seuil de refroidissement",
           "temperature_delta": "Variation minimale de température attendue",
           "delay_minutes": "Délai de détection (minutes)",
-          "activation_template": "Modèle d'activation"
+          "activation_template": "Template d'activation"
         }
       }
     },

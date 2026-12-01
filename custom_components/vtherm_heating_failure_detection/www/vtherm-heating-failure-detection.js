@@ -1,5 +1,5 @@
-const ge = ["top_tab", "tab_page", "global_page", "global_widget", "general_config", "thermostat_config", "thermostat_widget"], Qe = [1, 2, 3, "full"], Xe = [1, 2, 3];
-class et extends Error {
+const be = ["top_tab", "tab_page", "global_page", "global_widget", "general_config", "thermostat_config", "thermostat_widget"], ft = [1, 2, 3, "full"], mt = [1, 2, 3];
+class yt extends Error {
   /** The problems of the definition. */
   issues;
   /**
@@ -11,224 +11,224 @@ ${e.map((t) => `  ${t.path}: ${t.message}`).join(`
 `)}`), this.name = "UiPluginValidationError", this.issues = e;
   }
 }
-const tt = ["top_tab", "tab_page", "global_page", "general_config", "thermostat_config"], nt = ["tab_page", "global_page", "global_widget", "general_config", "thermostat_config", "thermostat_widget"], Y = ["first", "last", "before", "after", "replace", "remove"], it = ["order", "priority", "position", "weight"];
-function $(n) {
+const _t = ["top_tab", "tab_page", "global_page", "general_config", "thermostat_config"], wt = ["tab_page", "global_page", "global_widget", "general_config", "thermostat_config", "thermostat_widget"], te = ["first", "last", "before", "after", "replace", "remove"], vt = ["order", "priority", "position", "weight"];
+function b(n) {
   return typeof n == "object" && n !== null && !Array.isArray(n);
 }
-function w(n) {
+function k(n) {
   return typeof n == "string" && n.trim() !== "";
 }
-function _(n) {
+function w(n) {
   return typeof n == "string" ? JSON.stringify(n) : String(n);
 }
-function ot(n, e, t) {
-  if (!$(n))
+function $t(n, e, t) {
+  if (!b(n))
     return t.push({ path: e, message: "The placement must be an object with one form: first, last, before, after, replace or remove" }), !1;
-  const i = Object.keys(n), o = i.filter((a) => !Y.includes(a));
-  for (const a of o)
-    t.push({ path: `${e}.${a}`, message: `Unknown placement form '${a}', expected one of ${Y.join(", ")}. A numeric order is not supported` });
-  const r = i.filter((a) => Y.includes(a));
-  if (r.length !== 1)
-    return t.push({ path: e, message: `A placement has exactly one form, found ${r.length === 0 ? "none" : r.join(" and ")}` }), !1;
-  const s = r[0], d = n[s];
-  return (s === "first" || s === "last") && d !== !0 ? (t.push({ path: `${e}.${s}`, message: `The value of '${s}' must be true, got ${_(d)}` }), !1) : s !== "first" && s !== "last" && !w(d) ? (t.push({ path: `${e}.${s}`, message: `The value of '${s}' must be the identifier of a contribution, got ${_(d)}` }), !1) : o.length === 0;
+  const i = Object.keys(n), a = i.filter((s) => !te.includes(s));
+  for (const s of a)
+    t.push({ path: `${e}.${s}`, message: `Unknown placement form '${s}', expected one of ${te.join(", ")}. A numeric order is not supported` });
+  const o = i.filter((s) => te.includes(s));
+  if (o.length !== 1)
+    return t.push({ path: e, message: `A placement has exactly one form, found ${o.length === 0 ? "none" : o.join(" and ")}` }), !1;
+  const r = o[0], d = n[r];
+  return (r === "first" || r === "last") && d !== !0 ? (t.push({ path: `${e}.${r}`, message: `The value of '${r}' must be true, got ${w(d)}` }), !1) : r !== "first" && r !== "last" && !k(d) ? (t.push({ path: `${e}.${r}`, message: `The value of '${r}' must be the identifier of a contribution, got ${w(d)}` }), !1) : a.length === 0;
 }
-function fe(n, e, t, i) {
-  e in n && !w(n[e]) && i.push({ path: `${t}.${e}`, message: `'${e}' must be a non-empty string, got ${_(n[e])}` });
+function ke(n, e, t, i) {
+  e in n && !k(n[e]) && i.push({ path: `${t}.${e}`, message: `'${e}' must be a non-empty string, got ${w(n[e])}` });
 }
-function J(n, e, t, i, o) {
-  w(n[e]) || i.push({ path: `${t}.${e}`, message: `'${e}' is required: ${o}` });
+function ne(n, e, t, i, a) {
+  k(n[e]) || i.push({ path: `${t}.${e}`, message: `'${e}' is required: ${a}` });
 }
-const H = ["general_config", "thermostat_config"];
-function rt(n, e, t, i) {
-  H.includes(n) ? e !== "component" && e !== "dashboard" && i.push({ path: t, message: `'save_actions' must be "component" or "dashboard", got ${_(e)}` }) : i.push({ path: t, message: `'save_actions' is only accepted by the contributions of ${H.join(" and ")}` });
+const F = ["general_config", "thermostat_config"];
+function bt(n, e, t, i) {
+  F.includes(n) ? e !== "component" && e !== "dashboard" && i.push({ path: t, message: `'save_actions' must be "component" or "dashboard", got ${w(e)}` }) : i.push({ path: t, message: `'save_actions' is only accepted by the contributions of ${F.join(" and ")}` });
 }
-function me(n, e, t, i, o) {
-  H.includes(n) ? o !== void 0 && i.push({ path: `${t}.${e}`, message: o }) : i.push({ path: `${t}.${e}`, message: `'${e}' is only accepted by the contributions of ${H.join(" and ")}` });
+function xe(n, e, t, i, a) {
+  F.includes(n) ? a !== void 0 && i.push({ path: `${t}.${e}`, message: a }) : i.push({ path: `${t}.${e}`, message: `'${e}' is only accepted by the contributions of ${F.join(" and ")}` });
 }
-const _e = ["global_widget", "thermostat_widget"], ye = ["columns", "rows"];
-function st(n, e, t, i) {
-  if (!_e.includes(n)) {
-    i.push({ path: t, message: `'size' is only accepted by the contributions of ${_e.join(" and ")}` });
+const Ae = ["global_widget", "thermostat_widget"], ze = ["columns", "rows"];
+function kt(n, e, t, i) {
+  if (!Ae.includes(n)) {
+    i.push({ path: t, message: `'size' is only accepted by the contributions of ${Ae.join(" and ")}` });
     return;
   }
-  if (!$(e)) {
-    i.push({ path: t, message: `'size' must be an object with 'columns' and 'rows', got ${_(e)}` });
+  if (!b(e)) {
+    i.push({ path: t, message: `'size' must be an object with 'columns' and 'rows', got ${w(e)}` });
     return;
   }
-  for (const o of Object.keys(e).filter((r) => !ye.includes(r)))
-    i.push({ path: `${t}.${o}`, message: `Unknown key '${o}' of 'size', expected ${ye.join(" or ")}` });
-  "columns" in e && !Qe.includes(e.columns) && i.push({ path: `${t}.columns`, message: `'columns' must be 1, 2, 3 or "full", got ${_(e.columns)}` }), "rows" in e && !Xe.includes(e.rows) && i.push({ path: `${t}.rows`, message: `'rows' must be 1, 2 or 3, got ${_(e.rows)}` });
+  for (const a of Object.keys(e).filter((o) => !ze.includes(o)))
+    i.push({ path: `${t}.${a}`, message: `Unknown key '${a}' of 'size', expected ${ze.join(" or ")}` });
+  "columns" in e && !ft.includes(e.columns) && i.push({ path: `${t}.columns`, message: `'columns' must be 1, 2, 3 or "full", got ${w(e.columns)}` }), "rows" in e && !mt.includes(e.rows) && i.push({ path: `${t}.rows`, message: `'rows' must be 1, 2 or 3, got ${w(e.rows)}` });
 }
-function at(n, e, t, i, o) {
-  if (!$(t)) {
-    o.push({ path: i, message: "A contribution must be an object" });
+function xt(n, e, t, i, a) {
+  if (!b(t)) {
+    a.push({ path: i, message: "A contribution must be an object" });
     return;
   }
-  const r = `${n}.`, s = t.id;
-  w(s) ? (!s.startsWith(r) || s.length === r.length) && o.push({ path: `${i}.id`, message: `The identifier ${_(s)} must start with the identifier of the plugin and a dot, followed by a name (${r}<name>)` }) : o.push({ path: `${i}.id`, message: "'id' is required and must be a non-empty string" });
-  for (const a of it)
-    a in t && o.push({ path: `${i}.${a}`, message: "A numeric order is not supported, declare the position with 'placement'" });
+  const o = `${n}.`, r = t.id;
+  k(r) ? (!r.startsWith(o) || r.length === o.length) && a.push({ path: `${i}.id`, message: `The identifier ${w(r)} must start with the identifier of the plugin and a dot, followed by a name (${o}<name>)` }) : a.push({ path: `${i}.id`, message: "'id' is required and must be a non-empty string" });
+  for (const s of vt)
+    s in t && a.push({ path: `${i}.${s}`, message: "A numeric order is not supported, declare the position with 'placement'" });
   let d = !1;
-  return "placement" in t && (ot(t.placement, `${i}.placement`, o), d = $(t.placement) && "remove" in t.placement), "on_missing" in t && t.on_missing !== "last" && t.on_missing !== "skip" && o.push({ path: `${i}.on_missing`, message: `'on_missing' must be "last" or "skip", got ${_(t.on_missing)}` }), "visible" in t && typeof t.visible != "function" && o.push({ path: `${i}.visible`, message: "'visible' must be a function" }), d || (tt.includes(e) && J(t, "title", i, o, "the key of the title in the translation catalog of the plugin"), nt.includes(e) && J(t, "component", i, o, "the tag name of the custom element"), e === "tab_page" && J(t, "tab", i, o, "the identifier of the top tab where the entry is shown"), e === "top_tab" && "zone" in t && t.zone !== "start" && t.zone !== "end" && o.push({ path: `${i}.zone`, message: `'zone' must be "start" or "end", got ${_(t.zone)}` }), "save_actions" in t && rt(e, t.save_actions, `${i}.save_actions`, o), "status" in t && me(e, "status", i, o, typeof t.status == "function" ? void 0 : "'status' must be a function"), "feature" in t && me(e, "feature", i, o, w(t.feature) ? void 0 : "'feature' must be a non-empty string: the key of the value that turns the feature on"), "size" in t && st(e, t.size, `${i}.size`, o), fe(t, "icon", i, o), fe(t, "group", i, o)), w(s) ? s : void 0;
+  return "placement" in t && ($t(t.placement, `${i}.placement`, a), d = b(t.placement) && "remove" in t.placement), "on_missing" in t && t.on_missing !== "last" && t.on_missing !== "skip" && a.push({ path: `${i}.on_missing`, message: `'on_missing' must be "last" or "skip", got ${w(t.on_missing)}` }), "visible" in t && typeof t.visible != "function" && a.push({ path: `${i}.visible`, message: "'visible' must be a function" }), d || (_t.includes(e) && ne(t, "title", i, a, "the key of the title in the translation catalog of the plugin"), wt.includes(e) && ne(t, "component", i, a, "the tag name of the custom element"), e === "tab_page" && ne(t, "tab", i, a, "the identifier of the top tab where the entry is shown"), e === "top_tab" && "zone" in t && t.zone !== "start" && t.zone !== "end" && a.push({ path: `${i}.zone`, message: `'zone' must be "start" or "end", got ${w(t.zone)}` }), "save_actions" in t && bt(e, t.save_actions, `${i}.save_actions`, a), "status" in t && xe(e, "status", i, a, typeof t.status == "function" ? void 0 : "'status' must be a function"), "feature" in t && xe(e, "feature", i, a, k(t.feature) ? void 0 : "'feature' must be a non-empty string: the key of the value that turns the feature on"), "size" in t && kt(e, t.size, `${i}.size`, a), ke(t, "icon", i, a), ke(t, "group", i, a)), k(r) ? r : void 0;
 }
-function ct(n) {
+function At(n) {
   const e = [];
-  if (!$(n))
+  if (!b(n))
     return [{ path: "definition", message: "The definition must be an object with an 'id' and 'contributions'" }];
   const t = n.id;
-  w(t) || e.push({ path: "id", message: "'id' is required and must be a non-empty string" });
+  k(t) || e.push({ path: "id", message: "'id' is required and must be a non-empty string" });
   const i = n.translations;
-  (!$(i) || !$(i.english)) && e.push({ path: "translations", message: "'translations' is required and must be made with defineTranslations: a plugin needs at least an English catalog" });
-  const o = n.contributions;
-  if (!$(o))
+  (!b(i) || !b(i.english)) && e.push({ path: "translations", message: "'translations' is required and must be made with defineTranslations: a plugin needs at least an English catalog" });
+  const a = n.contributions;
+  if (!b(a))
     return e.push({ path: "contributions", message: "'contributions' is required and must be an object with the contributions by hook" }), e;
-  for (const [r, s] of Object.entries(o)) {
-    if (!ge.includes(r)) {
-      e.push({ path: `contributions.${r}`, message: `Unknown hook '${r}', expected one of ${ge.join(", ")}` });
+  for (const [o, r] of Object.entries(a)) {
+    if (!be.includes(o)) {
+      e.push({ path: `contributions.${o}`, message: `Unknown hook '${o}', expected one of ${be.join(", ")}` });
       continue;
     }
-    if (!Array.isArray(s)) {
-      e.push({ path: `contributions.${r}`, message: "The contributions of a hook must be a list" });
+    if (!Array.isArray(r)) {
+      e.push({ path: `contributions.${o}`, message: "The contributions of a hook must be a list" });
       continue;
     }
     const d = /* @__PURE__ */ new Map();
-    s.forEach((a, l) => {
-      const c = `contributions.${r}[${l}]`, h = at(w(t) ? t : "", r, a, c, e);
-      if (h !== void 0) {
-        const f = d.get(h);
-        f !== void 0 ? e.push({ path: `${c}.id`, message: `The identifier ${_(h)} is already used by contributions.${r}[${f}]` }) : d.set(h, l);
+    r.forEach((s, c) => {
+      const l = `contributions.${o}[${c}]`, u = xt(k(t) ? t : "", o, s, l, e);
+      if (u !== void 0) {
+        const f = d.get(u);
+        f !== void 0 ? e.push({ path: `${l}.id`, message: `The identifier ${w(u)} is already used by contributions.${o}[${f}]` }) : d.set(u, c);
       }
     });
   }
   return e;
 }
-function lt(n) {
-  const e = ct(n);
+function zt(n) {
+  const e = At(n);
   if (e.length > 0)
-    throw new et(e);
+    throw new yt(e);
 }
-class dt extends Error {
+class Et extends Error {
   constructor() {
     super("The Versatile Thermostat dashboard was not found in this page: window.VThermUiPluginRegistry is missing. A plugin module must be loaded by the dashboard."), this.name = "DashboardNotFoundError";
   }
 }
-const ht = "VThermUiPluginRegistry";
-function ut() {
-  const n = globalThis[ht];
+const St = "VThermUiPluginRegistry";
+function Tt() {
+  const n = globalThis[St];
   if (n === void 0)
-    throw new dt();
+    throw new Et();
   return n;
 }
-function pt(n) {
-  lt(n), ut().register(n);
+function Ot(n) {
+  zt(n), Tt().register(n);
 }
-function te(n) {
+function ce(n) {
   return n.trim().toLowerCase().replace(/_/g, "-");
 }
-function ve(n) {
-  const e = te(n), t = e.split("-")[0] ?? e;
+function Ee(n) {
+  const e = ce(n), t = e.split("-")[0] ?? e;
   return [...new Set([e, t, "en"].filter((i) => i !== ""))];
 }
-function gt(n) {
+function jt(n) {
   return typeof n == "function";
 }
-function ft(n) {
-  const e = Object.keys(n), t = n.default, i = Object.prototype.toString.call(n) === "[object Module]" && "default" in n, o = e.length === 1 && e[0] === "default" && typeof t == "object" && t !== null && typeof t.other != "string";
-  return i || o ? t : n;
+function Pt(n) {
+  const e = Object.keys(n), t = n.default, i = Object.prototype.toString.call(n) === "[object Module]" && "default" in n, a = e.length === 1 && e[0] === "default" && typeof t == "object" && t !== null && typeof t.other != "string";
+  return i || a ? t : n;
 }
-function mt(n, e, t) {
+function Nt(n, e, t) {
   const i = new Intl.PluralRules(e).select(t);
   return n[i] ?? n.other;
 }
-function _t(n, e = {}) {
+function Ct(n, e = {}) {
   const t = /* @__PURE__ */ new Map([["en", n]]), i = /* @__PURE__ */ new Map();
-  for (const [l, c] of Object.entries(e))
-    gt(c) ? i.set(te(l), c) : t.set(te(l), c);
-  const o = [], r = /* @__PURE__ */ new Set();
-  let s = "en";
-  const d = (l) => {
-    const c = `${l.code}|${l.language}|${l.key}|${l.detail ?? ""}`;
-    r.has(c) || (r.add(c), o.push(l));
-  }, a = (l, c, h = {}) => {
-    const f = ve(l);
+  for (const [c, l] of Object.entries(e))
+    jt(l) ? i.set(ce(c), l) : t.set(ce(c), l);
+  const a = [], o = /* @__PURE__ */ new Set();
+  let r = "en";
+  const d = (c) => {
+    const l = `${c.code}|${c.language}|${c.key}|${c.detail ?? ""}`;
+    o.has(l) || (o.add(l), a.push(c));
+  }, s = (c, l, u = {}) => {
+    const f = Ee(c);
     for (const m of f) {
-      const y = t.get(m)?.[c];
+      const y = t.get(m)?.[l];
       if (y === void 0)
         continue;
-      m === "en" && f.some((v) => v !== "en" && t.has(v)) && d({ code: "fallback", language: l, key: c });
-      let Z;
+      m === "en" && f.some((v) => v !== "en" && t.has(v)) && d({ code: "fallback", language: c, key: l });
+      let E;
       if (typeof y == "string")
-        Z = y;
+        E = y;
       else {
-        const v = h.count;
-        typeof v != "number" && d({ code: "missing_param", language: l, key: c, detail: "count" }), Z = mt(y, m, typeof v == "number" ? v : Number.NaN);
+        const v = u.count;
+        typeof v != "number" && d({ code: "missing_param", language: c, key: l, detail: "count" }), E = Nt(y, m, typeof v == "number" ? v : Number.NaN);
       }
-      return Z.replace(/\{(\w+)\}/g, (v, ue) => {
-        const pe = h[ue];
-        return pe === void 0 ? (d({ code: "missing_param", language: l, key: c, detail: ue }), v) : String(pe);
+      return E.replace(/\{(\w+)\}/g, (v, ve) => {
+        const $e = u[ve];
+        return $e === void 0 ? (d({ code: "missing_param", language: c, key: l, detail: ve }), v) : String($e);
       });
     }
-    return d({ code: "missing_key", language: l, key: c }), c;
+    return d({ code: "missing_key", language: c, key: l }), l;
   };
   return {
     english: n,
     catalogs: e,
-    t: (l, c) => a(s, l, c),
+    t: (c, l) => s(r, c, l),
     get language() {
-      return s;
+      return r;
     },
-    async setLanguage(l) {
-      s = l, await Promise.all(ve(l).filter((c) => i.has(c) && !t.has(c)).map(async (c) => {
+    async setLanguage(c) {
+      r = c, await Promise.all(Ee(c).filter((l) => i.has(l) && !t.has(l)).map(async (l) => {
         try {
-          const h = await i.get(c)();
-          t.set(c, ft(h));
-        } catch (h) {
-          i.delete(c), d({ code: "load_failed", language: c, key: "", detail: h instanceof Error ? h.message : String(h) });
+          const u = await i.get(l)();
+          t.set(l, Pt(u));
+        } catch (u) {
+          i.delete(l), d({ code: "load_failed", language: l, key: "", detail: u instanceof Error ? u.message : String(u) });
         }
       }));
     },
-    resolve: a,
+    resolve: s,
     get warnings() {
-      return o;
+      return a;
     }
   };
 }
-const be = {
+const Se = {
   features: "core:features"
-}, yt = "versatile_thermostat", $e = Object.freeze({ deviceId: void 0, entities: Object.freeze([]), climate: void 0, byKey: Object.freeze({}) });
-function vt(n, e) {
+}, Dt = "versatile_thermostat", Te = Object.freeze({ deviceId: void 0, entities: Object.freeze([]), climate: void 0, byKey: Object.freeze({}) });
+function Ut(n, e) {
   const t = n.devices, i = n.entities;
   if (t === void 0 || i === void 0 || typeof e != "string" || e === "")
-    return $e;
-  const o = Object.values(t).find((a) => (a.identifiers ?? []).some((l) => l[0] === yt && l[1] === e));
-  if (o === void 0)
-    return $e;
-  const r = [], s = {};
+    return Te;
+  const a = Object.values(t).find((s) => (s.identifiers ?? []).some((c) => c[0] === Dt && c[1] === e));
+  if (a === void 0)
+    return Te;
+  const o = [], r = {};
   let d;
-  for (const a of Object.values(i)) {
-    if (a.device_id !== o.id)
+  for (const s of Object.values(i)) {
+    if (s.device_id !== a.id)
       continue;
-    const l = a.entity_id.slice(0, Math.max(0, a.entity_id.indexOf("."))), c = typeof a.translation_key == "string" && a.translation_key !== "" ? a.translation_key : void 0;
-    r.push({ entityId: a.entity_id, domain: l, translationKey: c, platform: a.platform }), c !== void 0 && !(c in s) && (s[c] = a.entity_id), l === "climate" && d === void 0 && (d = a.entity_id);
+    const c = s.entity_id.slice(0, Math.max(0, s.entity_id.indexOf("."))), l = typeof s.translation_key == "string" && s.translation_key !== "" ? s.translation_key : void 0;
+    o.push({ entityId: s.entity_id, domain: c, translationKey: l, platform: s.platform }), l !== void 0 && !(l in r) && (r[l] = s.entity_id), c === "climate" && d === void 0 && (d = s.entity_id);
   }
-  return { deviceId: o.id, entities: r, climate: d, byKey: s };
+  return { deviceId: a.id, entities: o, climate: d, byKey: r };
 }
-const bt = ["sensor", "binary_sensor"];
-function we(n) {
+const Mt = ["sensor", "binary_sensor"];
+function Oe(n) {
   const e = n.domains ?? [], t = n.device_classes ?? [];
   if (t.length === 0)
     return e.length === 0 ? void 0 : [{ domain: [...e] }];
-  const i = n.device_class_domains ?? bt, o = e.length === 0 ? [...i] : e.filter((s) => i.includes(s)), r = e.filter((s) => !i.includes(s));
+  const i = n.device_class_domains ?? Mt, a = e.length === 0 ? [...i] : e.filter((r) => i.includes(r)), o = e.filter((r) => !i.includes(r));
   return [
-    ...o.length === 0 ? [] : [{ domain: o, device_class: [...t] }],
-    ...r.length === 0 ? [] : [{ domain: r }]
+    ...a.length === 0 ? [] : [{ domain: a, device_class: [...t] }],
+    ...o.length === 0 ? [] : [{ domain: o }]
   ];
 }
-function O(n, e) {
+function N(n, e) {
   return e === void 0 ? {} : { [n]: e };
 }
-function $t(n) {
+function It(n) {
   switch (n.type) {
     case "boolean":
       return { boolean: {} };
@@ -236,11 +236,11 @@ function $t(n) {
     case "integer":
       return {
         number: {
-          ...O("min", n.min),
-          ...O("max", n.max),
+          ...N("min", n.min),
+          ...N("max", n.max),
           step: n.step ?? (n.type === "integer" ? 1 : "any"),
           mode: "box",
-          ...O("unit_of_measurement", n.unit)
+          ...N("unit_of_measurement", n.unit)
         }
       };
     case "text":
@@ -248,9 +248,9 @@ function $t(n) {
     case "text_list":
       return { text: { multiple: !0 } };
     case "entity":
-      return { entity: { ...O("filter", we(n)) } };
+      return { entity: { ...N("filter", Oe(n)) } };
     case "entity_list":
-      return { entity: { multiple: !0, reorder: n.reorder ?? !0, ...O("filter", we(n)) } };
+      return { entity: { multiple: !0, reorder: n.reorder ?? !0, ...N("filter", Oe(n)) } };
     case "select":
       return { select: { options: n.options.map((e) => ({ value: e.value, label: e.label })), mode: n.mode ?? "dropdown" } };
     case "duration":
@@ -261,7 +261,7 @@ function $t(n) {
       return { template: {} };
   }
 }
-const Ie = [
+const Xe = [
   "ha-selector",
   "ha-switch",
   "ha-button",
@@ -274,14 +274,14 @@ const Ie = [
   "ha-data-table",
   "ha-md-list-item",
   "ha-progress-button"
-], wt = /* @__PURE__ */ new Set(["ha-progress-button"]), Me = () => Ie.filter((n) => !wt.has(n)), ke = ["ha-spinner", "ha-circular-progress"], kt = ["home-assistant", "home-assistant-main", "partial-panel-resolver"];
-let Ae;
-function Q(n = customElements) {
-  const e = [...Ie, ...ke], t = Object.fromEntries(e.map((i) => [i, n.get(i) !== void 0]));
-  return { loaded: t["ha-selector"], defined: t, spinner: ke.find((i) => t[i]) };
+], Rt = /* @__PURE__ */ new Set(["ha-progress-button"]), Qe = () => Xe.filter((n) => !Rt.has(n)), je = ["ha-spinner", "ha-circular-progress"], Ht = ["home-assistant", "home-assistant-main", "partial-panel-resolver"];
+let Pe;
+function ie(n = customElements) {
+  const e = [...Xe, ...je], t = Object.fromEntries(e.map((i) => [i, n.get(i) !== void 0]));
+  return { loaded: t["ha-selector"], defined: t, spinner: je.find((i) => t[i]) };
 }
-const At = (n) => Me().every((e) => n.defined[e]) && n.spinner !== void 0, Ee = (n) => new Promise((e) => setTimeout(e, n));
-async function Et(n) {
+const Lt = (n) => Qe().every((e) => n.defined[e]) && n.spinner !== void 0, Ne = (n) => new Promise((e) => setTimeout(e, n));
+async function Wt(n) {
   try {
     const e = document.createElement("partial-panel-resolver");
     if (typeof e.getRoutes != "function")
@@ -290,28 +290,28 @@ async function Et(n) {
   } catch {
   }
 }
-async function zt(n, e) {
-  const t = Q(n);
-  if (At(t) || !kt.some((r) => n.get(r) !== void 0))
+async function Kt(n, e) {
+  const t = ie(n);
+  if (Lt(t) || !Ht.some((o) => n.get(o) !== void 0))
     return t;
-  const i = Me().filter((r) => !t.defined[r]), o = Promise.all(i.map((r) => n.whenDefined(r)));
-  return await Promise.race([o, Ee(e)]), Q(n).loaded || (await Et(n), await Promise.race([n.whenDefined("ha-selector"), Ee(e / 2)])), Q(n);
+  const i = Qe().filter((o) => !t.defined[o]), a = Promise.all(i.map((o) => n.whenDefined(o)));
+  return await Promise.race([a, Ne(e)]), ie(n).loaded || (await Wt(n), await Promise.race([n.whenDefined("ha-selector"), Ne(e / 2)])), ie(n);
 }
-function St(n = {}) {
-  return Ae ??= zt(n.registry ?? customElements, n.timeout ?? 1e4), Ae;
+function Gt(n = {}) {
+  return Pe ??= Kt(n.registry ?? customElements, n.timeout ?? 1e4), Pe;
 }
-const L = globalThis, se = L.ShadowRoot && (L.ShadyCSS === void 0 || L.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, ae = /* @__PURE__ */ Symbol(), ze = /* @__PURE__ */ new WeakMap();
-let Le = class {
+const G = globalThis, pe = G.ShadowRoot && (G.ShadyCSS === void 0 || G.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, fe = /* @__PURE__ */ Symbol(), Ce = /* @__PURE__ */ new WeakMap();
+let et = class {
   constructor(e, t, i) {
-    if (this._$cssResult$ = !0, i !== ae) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
+    if (this._$cssResult$ = !0, i !== fe) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
     this.cssText = e, this.t = t;
   }
   get styleSheet() {
     let e = this.o;
     const t = this.t;
-    if (se && e === void 0) {
+    if (pe && e === void 0) {
       const i = t !== void 0 && t.length === 1;
-      i && (e = ze.get(t)), e === void 0 && ((this.o = e = new CSSStyleSheet()).replaceSync(this.cssText), i && ze.set(t, e));
+      i && (e = Ce.get(t)), e === void 0 && ((this.o = e = new CSSStyleSheet()).replaceSync(this.cssText), i && Ce.set(t, e));
     }
     return e;
   }
@@ -319,28 +319,28 @@ let Le = class {
     return this.cssText;
   }
 };
-const xt = (n) => new Le(typeof n == "string" ? n : n + "", void 0, ae), He = (n, ...e) => {
-  const t = n.length === 1 ? n[0] : e.reduce((i, o, r) => i + ((s) => {
-    if (s._$cssResult$ === !0) return s.cssText;
-    if (typeof s == "number") return s;
-    throw Error("Value passed to 'css' function must be a 'css' function result: " + s + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
-  })(o) + n[r + 1], n[0]);
-  return new Le(t, n, ae);
-}, Tt = (n, e) => {
-  if (se) n.adoptedStyleSheets = e.map((t) => t instanceof CSSStyleSheet ? t : t.styleSheet);
+const qt = (n) => new et(typeof n == "string" ? n : n + "", void 0, fe), tt = (n, ...e) => {
+  const t = n.length === 1 ? n[0] : e.reduce((i, a, o) => i + ((r) => {
+    if (r._$cssResult$ === !0) return r.cssText;
+    if (typeof r == "number") return r;
+    throw Error("Value passed to 'css' function must be a 'css' function result: " + r + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
+  })(a) + n[o + 1], n[0]);
+  return new et(t, n, fe);
+}, Ft = (n, e) => {
+  if (pe) n.adoptedStyleSheets = e.map((t) => t instanceof CSSStyleSheet ? t : t.styleSheet);
   else for (const t of e) {
-    const i = document.createElement("style"), o = L.litNonce;
-    o !== void 0 && i.setAttribute("nonce", o), i.textContent = t.cssText, n.appendChild(i);
+    const i = document.createElement("style"), a = G.litNonce;
+    a !== void 0 && i.setAttribute("nonce", a), i.textContent = t.cssText, n.appendChild(i);
   }
-}, Se = se ? (n) => n : (n) => n instanceof CSSStyleSheet ? ((e) => {
+}, De = pe ? (n) => n : (n) => n instanceof CSSStyleSheet ? ((e) => {
   let t = "";
   for (const i of e.cssRules) t += i.cssText;
-  return xt(t);
+  return qt(t);
 })(n) : n;
-const { is: Ot, defineProperty: Pt, getOwnPropertyDescriptor: jt, getOwnPropertyNames: Ct, getOwnPropertySymbols: Nt, getPrototypeOf: Ut } = Object, V = globalThis, xe = V.trustedTypes, Dt = xe ? xe.emptyScript : "", Rt = V.reactiveElementPolyfillSupport, j = (n, e) => n, ne = { toAttribute(n, e) {
+const { is: Bt, defineProperty: Vt, getOwnPropertyDescriptor: Zt, getOwnPropertyNames: Yt, getOwnPropertySymbols: Jt, getPrototypeOf: Xt } = Object, X = globalThis, Ue = X.trustedTypes, Qt = Ue ? Ue.emptyScript : "", en = X.reactiveElementPolyfillSupport, D = (n, e) => n, de = { toAttribute(n, e) {
   switch (e) {
     case Boolean:
-      n = n ? Dt : null;
+      n = n ? Qt : null;
       break;
     case Object:
     case Array:
@@ -365,55 +365,55 @@ const { is: Ot, defineProperty: Pt, getOwnPropertyDescriptor: jt, getOwnProperty
       }
   }
   return t;
-} }, We = (n, e) => !Ot(n, e), Te = { attribute: !0, type: String, converter: ne, reflect: !1, useDefault: !1, hasChanged: We };
-Symbol.metadata ??= /* @__PURE__ */ Symbol("metadata"), V.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
-let z = class extends HTMLElement {
+} }, nt = (n, e) => !Bt(n, e), Me = { attribute: !0, type: String, converter: de, reflect: !1, useDefault: !1, hasChanged: nt };
+Symbol.metadata ??= /* @__PURE__ */ Symbol("metadata"), X.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
+let S = class extends HTMLElement {
   static addInitializer(e) {
     this._$Ei(), (this.l ??= []).push(e);
   }
   static get observedAttributes() {
     return this.finalize(), this._$Eh && [...this._$Eh.keys()];
   }
-  static createProperty(e, t = Te) {
+  static createProperty(e, t = Me) {
     if (t.state && (t.attribute = !1), this._$Ei(), this.prototype.hasOwnProperty(e) && ((t = Object.create(t)).wrapped = !0), this.elementProperties.set(e, t), !t.noAccessor) {
-      const i = /* @__PURE__ */ Symbol(), o = this.getPropertyDescriptor(e, i, t);
-      o !== void 0 && Pt(this.prototype, e, o);
+      const i = /* @__PURE__ */ Symbol(), a = this.getPropertyDescriptor(e, i, t);
+      a !== void 0 && Vt(this.prototype, e, a);
     }
   }
   static getPropertyDescriptor(e, t, i) {
-    const { get: o, set: r } = jt(this.prototype, e) ?? { get() {
+    const { get: a, set: o } = Zt(this.prototype, e) ?? { get() {
       return this[t];
-    }, set(s) {
-      this[t] = s;
+    }, set(r) {
+      this[t] = r;
     } };
-    return { get: o, set(s) {
-      const d = o?.call(this);
-      r?.call(this, s), this.requestUpdate(e, d, i);
+    return { get: a, set(r) {
+      const d = a?.call(this);
+      o?.call(this, r), this.requestUpdate(e, d, i);
     }, configurable: !0, enumerable: !0 };
   }
   static getPropertyOptions(e) {
-    return this.elementProperties.get(e) ?? Te;
+    return this.elementProperties.get(e) ?? Me;
   }
   static _$Ei() {
-    if (this.hasOwnProperty(j("elementProperties"))) return;
-    const e = Ut(this);
+    if (this.hasOwnProperty(D("elementProperties"))) return;
+    const e = Xt(this);
     e.finalize(), e.l !== void 0 && (this.l = [...e.l]), this.elementProperties = new Map(e.elementProperties);
   }
   static finalize() {
-    if (this.hasOwnProperty(j("finalized"))) return;
-    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(j("properties"))) {
-      const t = this.properties, i = [...Ct(t), ...Nt(t)];
-      for (const o of i) this.createProperty(o, t[o]);
+    if (this.hasOwnProperty(D("finalized"))) return;
+    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(D("properties"))) {
+      const t = this.properties, i = [...Yt(t), ...Jt(t)];
+      for (const a of i) this.createProperty(a, t[a]);
     }
     const e = this[Symbol.metadata];
     if (e !== null) {
       const t = litPropertyMetadata.get(e);
-      if (t !== void 0) for (const [i, o] of t) this.elementProperties.set(i, o);
+      if (t !== void 0) for (const [i, a] of t) this.elementProperties.set(i, a);
     }
     this._$Eh = /* @__PURE__ */ new Map();
     for (const [t, i] of this.elementProperties) {
-      const o = this._$Eu(t, i);
-      o !== void 0 && this._$Eh.set(o, t);
+      const a = this._$Eu(t, i);
+      a !== void 0 && this._$Eh.set(a, t);
     }
     this.elementStyles = this.finalizeStyles(this.styles);
   }
@@ -421,8 +421,8 @@ let z = class extends HTMLElement {
     const t = [];
     if (Array.isArray(e)) {
       const i = new Set(e.flat(1 / 0).reverse());
-      for (const o of i) t.unshift(Se(o));
-    } else e !== void 0 && t.push(Se(e));
+      for (const a of i) t.unshift(De(a));
+    } else e !== void 0 && t.push(De(e));
     return t;
   }
   static _$Eu(e, t) {
@@ -448,7 +448,7 @@ let z = class extends HTMLElement {
   }
   createRenderRoot() {
     const e = this.shadowRoot ?? this.attachShadow(this.constructor.shadowRootOptions);
-    return Tt(e, this.constructor.elementStyles), e;
+    return Ft(e, this.constructor.elementStyles), e;
   }
   connectedCallback() {
     this.renderRoot ??= this.createRenderRoot(), this.enableUpdating(!0), this._$EO?.forEach((e) => e.hostConnected?.());
@@ -462,31 +462,31 @@ let z = class extends HTMLElement {
     this._$AK(e, i);
   }
   _$ET(e, t) {
-    const i = this.constructor.elementProperties.get(e), o = this.constructor._$Eu(e, i);
-    if (o !== void 0 && i.reflect === !0) {
-      const r = (i.converter?.toAttribute !== void 0 ? i.converter : ne).toAttribute(t, i.type);
-      this._$Em = e, r == null ? this.removeAttribute(o) : this.setAttribute(o, r), this._$Em = null;
+    const i = this.constructor.elementProperties.get(e), a = this.constructor._$Eu(e, i);
+    if (a !== void 0 && i.reflect === !0) {
+      const o = (i.converter?.toAttribute !== void 0 ? i.converter : de).toAttribute(t, i.type);
+      this._$Em = e, o == null ? this.removeAttribute(a) : this.setAttribute(a, o), this._$Em = null;
     }
   }
   _$AK(e, t) {
-    const i = this.constructor, o = i._$Eh.get(e);
-    if (o !== void 0 && this._$Em !== o) {
-      const r = i.getPropertyOptions(o), s = typeof r.converter == "function" ? { fromAttribute: r.converter } : r.converter?.fromAttribute !== void 0 ? r.converter : ne;
-      this._$Em = o;
-      const d = s.fromAttribute(t, r.type);
-      this[o] = d ?? this._$Ej?.get(o) ?? d, this._$Em = null;
+    const i = this.constructor, a = i._$Eh.get(e);
+    if (a !== void 0 && this._$Em !== a) {
+      const o = i.getPropertyOptions(a), r = typeof o.converter == "function" ? { fromAttribute: o.converter } : o.converter?.fromAttribute !== void 0 ? o.converter : de;
+      this._$Em = a;
+      const d = r.fromAttribute(t, o.type);
+      this[a] = d ?? this._$Ej?.get(a) ?? d, this._$Em = null;
     }
   }
-  requestUpdate(e, t, i, o = !1, r) {
+  requestUpdate(e, t, i, a = !1, o) {
     if (e !== void 0) {
-      const s = this.constructor;
-      if (o === !1 && (r = this[e]), i ??= s.getPropertyOptions(e), !((i.hasChanged ?? We)(r, t) || i.useDefault && i.reflect && r === this._$Ej?.get(e) && !this.hasAttribute(s._$Eu(e, i)))) return;
+      const r = this.constructor;
+      if (a === !1 && (o = this[e]), i ??= r.getPropertyOptions(e), !((i.hasChanged ?? nt)(o, t) || i.useDefault && i.reflect && o === this._$Ej?.get(e) && !this.hasAttribute(r._$Eu(e, i)))) return;
       this.C(e, t, i);
     }
     this.isUpdatePending === !1 && (this._$ES = this._$EP());
   }
-  C(e, t, { useDefault: i, reflect: o, wrapped: r }, s) {
-    i && !(this._$Ej ??= /* @__PURE__ */ new Map()).has(e) && (this._$Ej.set(e, s ?? t ?? this[e]), r !== !0 || s !== void 0) || (this._$AL.has(e) || (this.hasUpdated || i || (t = void 0), this._$AL.set(e, t)), o === !0 && this._$Em !== e && (this._$Eq ??= /* @__PURE__ */ new Set()).add(e));
+  C(e, t, { useDefault: i, reflect: a, wrapped: o }, r) {
+    i && !(this._$Ej ??= /* @__PURE__ */ new Map()).has(e) && (this._$Ej.set(e, r ?? t ?? this[e]), o !== !0 || r !== void 0) || (this._$AL.has(e) || (this.hasUpdated || i || (t = void 0), this._$AL.set(e, t)), a === !0 && this._$Em !== e && (this._$Eq ??= /* @__PURE__ */ new Set()).add(e));
   }
   async _$EP() {
     this.isUpdatePending = !0;
@@ -505,13 +505,13 @@ let z = class extends HTMLElement {
     if (!this.isUpdatePending) return;
     if (!this.hasUpdated) {
       if (this.renderRoot ??= this.createRenderRoot(), this._$Ep) {
-        for (const [o, r] of this._$Ep) this[o] = r;
+        for (const [a, o] of this._$Ep) this[a] = o;
         this._$Ep = void 0;
       }
       const i = this.constructor.elementProperties;
-      if (i.size > 0) for (const [o, r] of i) {
-        const { wrapped: s } = r, d = this[o];
-        s !== !0 || this._$AL.has(o) || d === void 0 || this.C(o, void 0, r, d);
+      if (i.size > 0) for (const [a, o] of i) {
+        const { wrapped: r } = o, d = this[a];
+        r !== !0 || this._$AL.has(a) || d === void 0 || this.C(a, void 0, o, d);
       }
     }
     let e = !1;
@@ -548,70 +548,70 @@ let z = class extends HTMLElement {
   firstUpdated(e) {
   }
 };
-z.elementStyles = [], z.shadowRootOptions = { mode: "open" }, z[j("elementProperties")] = /* @__PURE__ */ new Map(), z[j("finalized")] = /* @__PURE__ */ new Map(), Rt?.({ ReactiveElement: z }), (V.reactiveElementVersions ??= []).push("2.1.2");
-const ce = globalThis, Oe = (n) => n, W = ce.trustedTypes, Pe = W ? W.createPolicy("lit-html", { createHTML: (n) => n }) : void 0, Ke = "$lit$", b = `lit$${Math.random().toFixed(9).slice(2)}$`, qe = "?" + b, It = `<${qe}>`, E = document, N = () => E.createComment(""), U = (n) => n === null || typeof n != "object" && typeof n != "function", le = Array.isArray, Mt = (n) => le(n) || typeof n?.[Symbol.iterator] == "function", X = `[ 	
-\f\r]`, P = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, je = /-->/g, Ce = />/g, k = RegExp(`>|${X}(?:([^\\s"'>=/]+)(${X}*=${X}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`, "g"), Ne = /'/g, Ue = /"/g, Ge = /^(?:script|style|textarea|title)$/i, Lt = (n) => (e, ...t) => ({ _$litType$: n, strings: e, values: t }), p = Lt(1), S = /* @__PURE__ */ Symbol.for("lit-noChange"), g = /* @__PURE__ */ Symbol.for("lit-nothing"), De = /* @__PURE__ */ new WeakMap(), A = E.createTreeWalker(E, 129);
-function Ve(n, e) {
-  if (!le(n) || !n.hasOwnProperty("raw")) throw Error("invalid template strings array");
-  return Pe !== void 0 ? Pe.createHTML(e) : e;
+S.elementStyles = [], S.shadowRootOptions = { mode: "open" }, S[D("elementProperties")] = /* @__PURE__ */ new Map(), S[D("finalized")] = /* @__PURE__ */ new Map(), en?.({ ReactiveElement: S }), (X.reactiveElementVersions ??= []).push("2.1.2");
+const me = globalThis, Ie = (n) => n, B = me.trustedTypes, Re = B ? B.createPolicy("lit-html", { createHTML: (n) => n }) : void 0, it = "$lit$", $ = `lit$${Math.random().toFixed(9).slice(2)}$`, at = "?" + $, tn = `<${at}>`, z = document, M = () => z.createComment(""), I = (n) => n === null || typeof n != "object" && typeof n != "function", ye = Array.isArray, nn = (n) => ye(n) || typeof n?.[Symbol.iterator] == "function", ae = `[ 	
+\f\r]`, C = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, He = /-->/g, Le = />/g, x = RegExp(`>|${ae}(?:([^\\s"'>=/]+)(${ae}*=${ae}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`, "g"), We = /'/g, Ke = /"/g, ot = /^(?:script|style|textarea|title)$/i, rt = (n) => (e, ...t) => ({ _$litType$: n, strings: e, values: t }), g = rt(1), Ge = rt(2), O = /* @__PURE__ */ Symbol.for("lit-noChange"), p = /* @__PURE__ */ Symbol.for("lit-nothing"), qe = /* @__PURE__ */ new WeakMap(), A = z.createTreeWalker(z, 129);
+function st(n, e) {
+  if (!ye(n) || !n.hasOwnProperty("raw")) throw Error("invalid template strings array");
+  return Re !== void 0 ? Re.createHTML(e) : e;
 }
-const Ht = (n, e) => {
+const an = (n, e) => {
   const t = n.length - 1, i = [];
-  let o, r = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", s = P;
+  let a, o = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", r = C;
   for (let d = 0; d < t; d++) {
-    const a = n[d];
-    let l, c, h = -1, f = 0;
-    for (; f < a.length && (s.lastIndex = f, c = s.exec(a), c !== null); ) f = s.lastIndex, s === P ? c[1] === "!--" ? s = je : c[1] !== void 0 ? s = Ce : c[2] !== void 0 ? (Ge.test(c[2]) && (o = RegExp("</" + c[2], "g")), s = k) : c[3] !== void 0 && (s = k) : s === k ? c[0] === ">" ? (s = o ?? P, h = -1) : c[1] === void 0 ? h = -2 : (h = s.lastIndex - c[2].length, l = c[1], s = c[3] === void 0 ? k : c[3] === '"' ? Ue : Ne) : s === Ue || s === Ne ? s = k : s === je || s === Ce ? s = P : (s = k, o = void 0);
-    const m = s === k && n[d + 1].startsWith("/>") ? " " : "";
-    r += s === P ? a + It : h >= 0 ? (i.push(l), a.slice(0, h) + Ke + a.slice(h) + b + m) : a + b + (h === -2 ? d : m);
+    const s = n[d];
+    let c, l, u = -1, f = 0;
+    for (; f < s.length && (r.lastIndex = f, l = r.exec(s), l !== null); ) f = r.lastIndex, r === C ? l[1] === "!--" ? r = He : l[1] !== void 0 ? r = Le : l[2] !== void 0 ? (ot.test(l[2]) && (a = RegExp("</" + l[2], "g")), r = x) : l[3] !== void 0 && (r = x) : r === x ? l[0] === ">" ? (r = a ?? C, u = -1) : l[1] === void 0 ? u = -2 : (u = r.lastIndex - l[2].length, c = l[1], r = l[3] === void 0 ? x : l[3] === '"' ? Ke : We) : r === Ke || r === We ? r = x : r === He || r === Le ? r = C : (r = x, a = void 0);
+    const m = r === x && n[d + 1].startsWith("/>") ? " " : "";
+    o += r === C ? s + tn : u >= 0 ? (i.push(c), s.slice(0, u) + it + s.slice(u) + $ + m) : s + $ + (u === -2 ? d : m);
   }
-  return [Ve(n, r + (n[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), i];
+  return [st(n, o + (n[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), i];
 };
-class D {
+class R {
   constructor({ strings: e, _$litType$: t }, i) {
-    let o;
+    let a;
     this.parts = [];
-    let r = 0, s = 0;
-    const d = e.length - 1, a = this.parts, [l, c] = Ht(e, t);
-    if (this.el = D.createElement(l, i), A.currentNode = this.el.content, t === 2 || t === 3) {
-      const h = this.el.content.firstChild;
-      h.replaceWith(...h.childNodes);
+    let o = 0, r = 0;
+    const d = e.length - 1, s = this.parts, [c, l] = an(e, t);
+    if (this.el = R.createElement(c, i), A.currentNode = this.el.content, t === 2 || t === 3) {
+      const u = this.el.content.firstChild;
+      u.replaceWith(...u.childNodes);
     }
-    for (; (o = A.nextNode()) !== null && a.length < d; ) {
-      if (o.nodeType === 1) {
-        if (o.hasAttributes()) for (const h of o.getAttributeNames()) if (h.endsWith(Ke)) {
-          const f = c[s++], m = o.getAttribute(h).split(b), y = /([.?@])?(.*)/.exec(f);
-          a.push({ type: 1, index: r, name: y[2], strings: m, ctor: y[1] === "." ? Kt : y[1] === "?" ? qt : y[1] === "@" ? Gt : B }), o.removeAttribute(h);
-        } else h.startsWith(b) && (a.push({ type: 6, index: r }), o.removeAttribute(h));
-        if (Ge.test(o.tagName)) {
-          const h = o.textContent.split(b), f = h.length - 1;
+    for (; (a = A.nextNode()) !== null && s.length < d; ) {
+      if (a.nodeType === 1) {
+        if (a.hasAttributes()) for (const u of a.getAttributeNames()) if (u.endsWith(it)) {
+          const f = l[r++], m = a.getAttribute(u).split($), y = /([.?@])?(.*)/.exec(f);
+          s.push({ type: 1, index: o, name: y[2], strings: m, ctor: y[1] === "." ? rn : y[1] === "?" ? sn : y[1] === "@" ? cn : Q }), a.removeAttribute(u);
+        } else u.startsWith($) && (s.push({ type: 6, index: o }), a.removeAttribute(u));
+        if (ot.test(a.tagName)) {
+          const u = a.textContent.split($), f = u.length - 1;
           if (f > 0) {
-            o.textContent = W ? W.emptyScript : "";
-            for (let m = 0; m < f; m++) o.append(h[m], N()), A.nextNode(), a.push({ type: 2, index: ++r });
-            o.append(h[f], N());
+            a.textContent = B ? B.emptyScript : "";
+            for (let m = 0; m < f; m++) a.append(u[m], M()), A.nextNode(), s.push({ type: 2, index: ++o });
+            a.append(u[f], M());
           }
         }
-      } else if (o.nodeType === 8) if (o.data === qe) a.push({ type: 2, index: r });
+      } else if (a.nodeType === 8) if (a.data === at) s.push({ type: 2, index: o });
       else {
-        let h = -1;
-        for (; (h = o.data.indexOf(b, h + 1)) !== -1; ) a.push({ type: 7, index: r }), h += b.length - 1;
+        let u = -1;
+        for (; (u = a.data.indexOf($, u + 1)) !== -1; ) s.push({ type: 7, index: o }), u += $.length - 1;
       }
-      r++;
+      o++;
     }
   }
   static createElement(e, t) {
-    const i = E.createElement("template");
+    const i = z.createElement("template");
     return i.innerHTML = e, i;
   }
 }
-function x(n, e, t = n, i) {
-  if (e === S) return e;
-  let o = i !== void 0 ? t._$Co?.[i] : t._$Cl;
-  const r = U(e) ? void 0 : e._$litDirective$;
-  return o?.constructor !== r && (o?._$AO?.(!1), r === void 0 ? o = void 0 : (o = new r(n), o._$AT(n, t, i)), i !== void 0 ? (t._$Co ??= [])[i] = o : t._$Cl = o), o !== void 0 && (e = x(n, o._$AS(n, e.values), o, i)), e;
+function j(n, e, t = n, i) {
+  if (e === O) return e;
+  let a = i !== void 0 ? t._$Co?.[i] : t._$Cl;
+  const o = I(e) ? void 0 : e._$litDirective$;
+  return a?.constructor !== o && (a?._$AO?.(!1), o === void 0 ? a = void 0 : (a = new o(n), a._$AT(n, t, i)), i !== void 0 ? (t._$Co ??= [])[i] = a : t._$Cl = a), a !== void 0 && (e = j(n, a._$AS(n, e.values), a, i)), e;
 }
-class Wt {
+class on {
   constructor(e, t) {
     this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
   }
@@ -622,29 +622,29 @@ class Wt {
     return this._$AM._$AU;
   }
   u(e) {
-    const { el: { content: t }, parts: i } = this._$AD, o = (e?.creationScope ?? E).importNode(t, !0);
-    A.currentNode = o;
-    let r = A.nextNode(), s = 0, d = 0, a = i[0];
-    for (; a !== void 0; ) {
-      if (s === a.index) {
-        let l;
-        a.type === 2 ? l = new R(r, r.nextSibling, this, e) : a.type === 1 ? l = new a.ctor(r, a.name, a.strings, this, e) : a.type === 6 && (l = new Vt(r, this, e)), this._$AV.push(l), a = i[++d];
+    const { el: { content: t }, parts: i } = this._$AD, a = (e?.creationScope ?? z).importNode(t, !0);
+    A.currentNode = a;
+    let o = A.nextNode(), r = 0, d = 0, s = i[0];
+    for (; s !== void 0; ) {
+      if (r === s.index) {
+        let c;
+        s.type === 2 ? c = new H(o, o.nextSibling, this, e) : s.type === 1 ? c = new s.ctor(o, s.name, s.strings, this, e) : s.type === 6 && (c = new dn(o, this, e)), this._$AV.push(c), s = i[++d];
       }
-      s !== a?.index && (r = A.nextNode(), s++);
+      r !== s?.index && (o = A.nextNode(), r++);
     }
-    return A.currentNode = E, o;
+    return A.currentNode = z, a;
   }
   p(e) {
     let t = 0;
     for (const i of this._$AV) i !== void 0 && (i.strings !== void 0 ? (i._$AI(e, i, t), t += i.strings.length - 2) : i._$AI(e[t])), t++;
   }
 }
-class R {
+class H {
   get _$AU() {
     return this._$AM?._$AU ?? this._$Cv;
   }
-  constructor(e, t, i, o) {
-    this.type = 2, this._$AH = g, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = i, this.options = o, this._$Cv = o?.isConnected ?? !0;
+  constructor(e, t, i, a) {
+    this.type = 2, this._$AH = p, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = i, this.options = a, this._$Cv = a?.isConnected ?? !0;
   }
   get parentNode() {
     let e = this._$AA.parentNode;
@@ -658,7 +658,7 @@ class R {
     return this._$AB;
   }
   _$AI(e, t = this) {
-    e = x(this, e, t), U(e) ? e === g || e == null || e === "" ? (this._$AH !== g && this._$AR(), this._$AH = g) : e !== this._$AH && e !== S && this._(e) : e._$litType$ !== void 0 ? this.$(e) : e.nodeType !== void 0 ? this.T(e) : Mt(e) ? this.k(e) : this._(e);
+    e = j(this, e, t), I(e) ? e === p || e == null || e === "" ? (this._$AH !== p && this._$AR(), this._$AH = p) : e !== this._$AH && e !== O && this._(e) : e._$litType$ !== void 0 ? this.$(e) : e.nodeType !== void 0 ? this.T(e) : nn(e) ? this.k(e) : this._(e);
   }
   O(e) {
     return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -667,92 +667,92 @@ class R {
     this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
   }
   _(e) {
-    this._$AH !== g && U(this._$AH) ? this._$AA.nextSibling.data = e : this.T(E.createTextNode(e)), this._$AH = e;
+    this._$AH !== p && I(this._$AH) ? this._$AA.nextSibling.data = e : this.T(z.createTextNode(e)), this._$AH = e;
   }
   $(e) {
-    const { values: t, _$litType$: i } = e, o = typeof i == "number" ? this._$AC(e) : (i.el === void 0 && (i.el = D.createElement(Ve(i.h, i.h[0]), this.options)), i);
-    if (this._$AH?._$AD === o) this._$AH.p(t);
+    const { values: t, _$litType$: i } = e, a = typeof i == "number" ? this._$AC(e) : (i.el === void 0 && (i.el = R.createElement(st(i.h, i.h[0]), this.options)), i);
+    if (this._$AH?._$AD === a) this._$AH.p(t);
     else {
-      const r = new Wt(o, this), s = r.u(this.options);
-      r.p(t), this.T(s), this._$AH = r;
+      const o = new on(a, this), r = o.u(this.options);
+      o.p(t), this.T(r), this._$AH = o;
     }
   }
   _$AC(e) {
-    let t = De.get(e.strings);
-    return t === void 0 && De.set(e.strings, t = new D(e)), t;
+    let t = qe.get(e.strings);
+    return t === void 0 && qe.set(e.strings, t = new R(e)), t;
   }
   k(e) {
-    le(this._$AH) || (this._$AH = [], this._$AR());
+    ye(this._$AH) || (this._$AH = [], this._$AR());
     const t = this._$AH;
-    let i, o = 0;
-    for (const r of e) o === t.length ? t.push(i = new R(this.O(N()), this.O(N()), this, this.options)) : i = t[o], i._$AI(r), o++;
-    o < t.length && (this._$AR(i && i._$AB.nextSibling, o), t.length = o);
+    let i, a = 0;
+    for (const o of e) a === t.length ? t.push(i = new H(this.O(M()), this.O(M()), this, this.options)) : i = t[a], i._$AI(o), a++;
+    a < t.length && (this._$AR(i && i._$AB.nextSibling, a), t.length = a);
   }
   _$AR(e = this._$AA.nextSibling, t) {
     for (this._$AP?.(!1, !0, t); e !== this._$AB; ) {
-      const i = Oe(e).nextSibling;
-      Oe(e).remove(), e = i;
+      const i = Ie(e).nextSibling;
+      Ie(e).remove(), e = i;
     }
   }
   setConnected(e) {
     this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
   }
 }
-class B {
+class Q {
   get tagName() {
     return this.element.tagName;
   }
   get _$AU() {
     return this._$AM._$AU;
   }
-  constructor(e, t, i, o, r) {
-    this.type = 1, this._$AH = g, this._$AN = void 0, this.element = e, this.name = t, this._$AM = o, this.options = r, i.length > 2 || i[0] !== "" || i[1] !== "" ? (this._$AH = Array(i.length - 1).fill(new String()), this.strings = i) : this._$AH = g;
+  constructor(e, t, i, a, o) {
+    this.type = 1, this._$AH = p, this._$AN = void 0, this.element = e, this.name = t, this._$AM = a, this.options = o, i.length > 2 || i[0] !== "" || i[1] !== "" ? (this._$AH = Array(i.length - 1).fill(new String()), this.strings = i) : this._$AH = p;
   }
-  _$AI(e, t = this, i, o) {
-    const r = this.strings;
-    let s = !1;
-    if (r === void 0) e = x(this, e, t, 0), s = !U(e) || e !== this._$AH && e !== S, s && (this._$AH = e);
+  _$AI(e, t = this, i, a) {
+    const o = this.strings;
+    let r = !1;
+    if (o === void 0) e = j(this, e, t, 0), r = !I(e) || e !== this._$AH && e !== O, r && (this._$AH = e);
     else {
       const d = e;
-      let a, l;
-      for (e = r[0], a = 0; a < r.length - 1; a++) l = x(this, d[i + a], t, a), l === S && (l = this._$AH[a]), s ||= !U(l) || l !== this._$AH[a], l === g ? e = g : e !== g && (e += (l ?? "") + r[a + 1]), this._$AH[a] = l;
+      let s, c;
+      for (e = o[0], s = 0; s < o.length - 1; s++) c = j(this, d[i + s], t, s), c === O && (c = this._$AH[s]), r ||= !I(c) || c !== this._$AH[s], c === p ? e = p : e !== p && (e += (c ?? "") + o[s + 1]), this._$AH[s] = c;
     }
-    s && !o && this.j(e);
+    r && !a && this.j(e);
   }
   j(e) {
-    e === g ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
+    e === p ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
   }
 }
-class Kt extends B {
+class rn extends Q {
   constructor() {
     super(...arguments), this.type = 3;
   }
   j(e) {
-    this.element[this.name] = e === g ? void 0 : e;
+    this.element[this.name] = e === p ? void 0 : e;
   }
 }
-class qt extends B {
+class sn extends Q {
   constructor() {
     super(...arguments), this.type = 4;
   }
   j(e) {
-    this.element.toggleAttribute(this.name, !!e && e !== g);
+    this.element.toggleAttribute(this.name, !!e && e !== p);
   }
 }
-class Gt extends B {
-  constructor(e, t, i, o, r) {
-    super(e, t, i, o, r), this.type = 5;
+class cn extends Q {
+  constructor(e, t, i, a, o) {
+    super(e, t, i, a, o), this.type = 5;
   }
   _$AI(e, t = this) {
-    if ((e = x(this, e, t, 0) ?? g) === S) return;
-    const i = this._$AH, o = e === g && i !== g || e.capture !== i.capture || e.once !== i.once || e.passive !== i.passive, r = e !== g && (i === g || o);
-    o && this.element.removeEventListener(this.name, this, i), r && this.element.addEventListener(this.name, this, e), this._$AH = e;
+    if ((e = j(this, e, t, 0) ?? p) === O) return;
+    const i = this._$AH, a = e === p && i !== p || e.capture !== i.capture || e.once !== i.once || e.passive !== i.passive, o = e !== p && (i === p || a);
+    a && this.element.removeEventListener(this.name, this, i), o && this.element.addEventListener(this.name, this, e), this._$AH = e;
   }
   handleEvent(e) {
     typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
   }
 }
-class Vt {
+class dn {
   constructor(e, t, i) {
     this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = i;
   }
@@ -760,22 +760,22 @@ class Vt {
     return this._$AM._$AU;
   }
   _$AI(e) {
-    x(this, e);
+    j(this, e);
   }
 }
-const Bt = ce.litHtmlPolyfillSupport;
-Bt?.(D, R), (ce.litHtmlVersions ??= []).push("3.3.3");
-const Ft = (n, e, t) => {
+const ln = me.litHtmlPolyfillSupport;
+ln?.(R, H), (me.litHtmlVersions ??= []).push("3.3.3");
+const hn = (n, e, t) => {
   const i = t?.renderBefore ?? e;
-  let o = i._$litPart$;
-  if (o === void 0) {
-    const r = t?.renderBefore ?? null;
-    i._$litPart$ = o = new R(e.insertBefore(N(), r), r, void 0, t ?? {});
+  let a = i._$litPart$;
+  if (a === void 0) {
+    const o = t?.renderBefore ?? null;
+    i._$litPart$ = a = new H(e.insertBefore(M(), o), o, void 0, t ?? {});
   }
-  return o._$AI(n), o;
+  return a._$AI(n), a;
 };
-const de = globalThis;
-class C extends z {
+const _e = globalThis;
+class U extends S {
   constructor() {
     super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
   }
@@ -785,7 +785,7 @@ class C extends z {
   }
   update(e) {
     const t = this.render();
-    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Ft(t, this.renderRoot, this.renderOptions);
+    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = hn(t, this.renderRoot, this.renderOptions);
   }
   connectedCallback() {
     super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -794,14 +794,14 @@ class C extends z {
     super.disconnectedCallback(), this._$Do?.setConnected(!1);
   }
   render() {
-    return S;
+    return O;
   }
 }
-C._$litElement$ = !0, C.finalized = !0, de.litElementHydrateSupport?.({ LitElement: C });
-const Zt = de.litElementPolyfillSupport;
-Zt?.({ LitElement: C });
-(de.litElementVersions ??= []).push("4.2.2");
-const Be = {
+U._$litElement$ = !0, U.finalized = !0, _e.litElementHydrateSupport?.({ LitElement: U });
+const un = _e.litElementPolyfillSupport;
+un?.({ LitElement: U });
+(_e.litElementVersions ??= []).push("4.2.2");
+const ct = {
   // -- Contribution titles ------------------------------------------------
   "contribution.card.title": "Heating failure",
   "contribution.widget.title": "Failure detection",
@@ -814,6 +814,14 @@ const Be = {
   "widget.active": "Active",
   "widget.inactive": "None",
   "widget.open": "Open the settings",
+  "widget.watch": "Tracking",
+  "widget.watch.heating": "Heating tracking active",
+  "widget.watch.cooling": "Cooling tracking active",
+  "widget.watch.none": "Nothing tracked",
+  "widget.countdown.label": "Next detection",
+  "widget.countdown": "in {minutes} min",
+  "widget.countdown.of": "in {minutes} min, out of {total} min",
+  "widget.countdown.unknown": "pending",
   // -- Configuration card -------------------------------------------------
   "config.title": "Heating failure detection",
   "config.scope": "Where the values come from",
@@ -853,6 +861,19 @@ const Be = {
   "field.delay_minutes.helper": "How long the failure must last before it is declared.",
   "field.temperature_delta.helper": "The smallest temperature change that counts as a real change rather than noise.",
   "field.activation_template.helper": "Empty means no restriction. A template evaluating to false suspends the detection.",
+  // -- Detection diagram --------------------------------------------------
+  "diagram.title": "When a failure is declared",
+  "diagram.axis_time": "Time",
+  "diagram.axis_change": "ΔT",
+  "diagram.expected": "Expected change",
+  "diagram.delay": "Delay: {minutes} min",
+  "diagram.detection": "Failure declared",
+  "diagram.normal": "Heating that works",
+  "diagram.failure": "Heating that does not",
+  "diagram.window": "Detection window",
+  "diagram.note": "Schematic picture: the integration cannot predict how fast the room warms. A real heating curve crosses the expected change before the delay; a failing one does not, and the failure is declared when the delay runs out.",
+  "diagram.condition": "The temperature is only measured while the requested power stays at or above {threshold} % of the cycle.",
+  "diagram.none": "The diagram needs a detection delay and a temperature change tolerance.",
   // -- Refusals -----------------------------------------------------------
   "error.out_of_range": "The value is outside the accepted range.",
   "error.invalid_type": "This value is not of the expected type.",
@@ -861,7 +882,7 @@ const Be = {
   "error.no_global_entry": "The global entry does not exist yet. Reload the integration to create it.",
   "error.forbidden": "Only an administrator may change the settings.",
   "error.unknown": "The integration refused the change."
-}, Yt = {
+}, gn = {
   "contribution.card.title": "Panne de chauffe",
   "contribution.widget.title": "Détection de panne",
   "widget.title": "Détection de panne",
@@ -872,6 +893,14 @@ const Be = {
   "widget.active": "Active",
   "widget.inactive": "Aucune",
   "widget.open": "Ouvrir les réglages",
+  "widget.watch": "Suivi",
+  "widget.watch.heating": "Suivi du chauffage actif",
+  "widget.watch.cooling": "Suivi du refroidissement actif",
+  "widget.watch.none": "Aucun suivi en cours",
+  "widget.countdown.label": "Prochaine détection",
+  "widget.countdown": "dans {minutes} min",
+  "widget.countdown.of": "dans {minutes} min, sur {total} min",
+  "widget.countdown.unknown": "imminente",
   "config.title": "Détection des pannes de chauffe",
   "config.scope": "Provenance des valeurs",
   "config.scope.global": "Ces valeurs viennent de l'entrée globale. Personnalisez le thermostat pour les modifier.",
@@ -900,13 +929,26 @@ const Be = {
   "field.cooling_percent_threshold": "Seuil de panne de froid (part du cycle)",
   "field.delay_minutes": "Délai de détection",
   "field.temperature_delta": "Tolérance de variation de température",
-  "field.activation_template": "Gabarit d'activation",
+  "field.activation_template": "Template d'activation",
   "field.enabled.helper": "Désactivée, le thermostat n'est pas surveillé et aucune panne n'est déclarée.",
   "field.heating_percent_threshold.helper": "La part du cycle sous laquelle le chauffage est considéré comme inefficace.",
   "field.cooling_percent_threshold.helper": "La part du cycle sous laquelle le refroidissement est considéré comme inefficace.",
   "field.delay_minutes.helper": "Durée pendant laquelle la panne doit persister avant d'être déclarée.",
   "field.temperature_delta.helper": "La plus petite variation de température qui compte comme réelle plutôt que comme bruit.",
-  "field.activation_template.helper": "Vide signifie aucune restriction. Un gabarit faux suspend la détection.",
+  "field.activation_template.helper": "Vide signifie aucune restriction. Un template faux suspend la détection.",
+  "diagram.title": "Quand une panne est déclarée",
+  "diagram.axis_time": "Temps",
+  "diagram.axis_change": "ΔT",
+  "diagram.expected": "Variation attendue",
+  "diagram.delay": "Délai : {minutes} min",
+  "diagram.detection": "Panne déclarée",
+  "diagram.normal": "Chauffage qui fonctionne",
+  "diagram.failure": "Chauffage défaillant",
+  "diagram.window": "Fenêtre de détection",
+  "diagram.note": "Schéma indicatif : l'intégration ne peut pas prévoir la vitesse de montée en température. Un chauffage qui fonctionne franchit la variation attendue avant le délai ; un chauffage défaillant ne la franchit pas et la panne est déclarée à l'échéance du délai.",
+  "diagram.condition": "La température n'est mesurée que tant que la puissance demandée reste supérieure ou égale à {threshold} % du cycle.",
+  "diagram.none": "Le schéma nécessite un délai de détection et une tolérance de variation de température.",
+  // -- Refusals -----------------------------------------------------------
   "error.out_of_range": "La valeur est en dehors de la plage admise.",
   "error.invalid_type": "Cette valeur n'est pas du type attendu.",
   "error.unknown_field": "Ce réglage n'est pas connu de l'intégration.",
@@ -914,7 +956,7 @@ const Be = {
   "error.no_global_entry": "L'entrée globale n'existe pas encore. Rechargez l'intégration pour la créer.",
   "error.forbidden": "Seul un administrateur peut modifier les réglages.",
   "error.unknown": "L'intégration a refusé la modification."
-}, Jt = {
+}, pn = {
   "contribution.card.title": "Heizungsausfall",
   "contribution.widget.title": "Ausfallerkennung",
   "widget.title": "Ausfallerkennung",
@@ -925,6 +967,14 @@ const Be = {
   "widget.active": "Aktiv",
   "widget.inactive": "Keiner",
   "widget.open": "Einstellungen öffnen",
+  "widget.watch": "Überwachung",
+  "widget.watch.heating": "Heizungsüberwachung aktiv",
+  "widget.watch.cooling": "Kühlungsüberwachung aktiv",
+  "widget.watch.none": "Keine Überwachung läuft",
+  "widget.countdown.label": "Nächste Erkennung",
+  "widget.countdown": "in {minutes} min",
+  "widget.countdown.of": "in {minutes} min von {total} min",
+  "widget.countdown.unknown": "unmittelbar bevorstehend",
   "config.title": "Erkennung von Heizungsausfällen",
   "config.scope": "Herkunft der Werte",
   "config.scope.global": "Diese Werte stammen aus dem globalen Eintrag. Personalisieren Sie das Thermostat, um sie zu ändern.",
@@ -960,6 +1010,19 @@ const Be = {
   "field.delay_minutes.helper": "Wie lange der Ausfall andauern muss, bevor er gemeldet wird.",
   "field.temperature_delta.helper": "Die kleinste Temperaturänderung, die als echte Änderung und nicht als Rauschen gilt.",
   "field.activation_template.helper": "Leer bedeutet keine Einschränkung. Eine falsche Vorlage setzt die Erkennung aus.",
+  "diagram.title": "Wann ein Ausfall gemeldet wird",
+  "diagram.axis_time": "Zeit",
+  "diagram.axis_change": "ΔT",
+  "diagram.expected": "Erwartete Änderung",
+  "diagram.delay": "Verzögerung: {minutes} min",
+  "diagram.detection": "Ausfall gemeldet",
+  "diagram.normal": "Funktionierende Heizung",
+  "diagram.failure": "Ausfallende Heizung",
+  "diagram.window": "Erkennungsfenster",
+  "diagram.note": "Schematische Darstellung: Die Integration kann nicht vorhersagen, wie schnell sich der Raum erwärmt. Eine echte Heizkurve überschreitet die erwartete Änderung vor Ablauf der Verzögerung; eine ausfallende nicht, und der Ausfall wird am Ende der Verzögerung gemeldet.",
+  "diagram.condition": "Die Temperatur wird nur gemessen, solange die angeforderte Leistung bei mindestens {threshold} % des Zyklus bleibt.",
+  "diagram.none": "Das Diagramm benötigt eine Erkennungsverzögerung und eine Toleranz der Temperaturänderung.",
+  // -- Refusals -----------------------------------------------------------
   "error.out_of_range": "Der Wert liegt außerhalb des zulässigen Bereichs.",
   "error.invalid_type": "Dieser Wert hat nicht den erwarteten Typ.",
   "error.unknown_field": "Diese Einstellung ist der Integration nicht bekannt.",
@@ -967,7 +1030,7 @@ const Be = {
   "error.no_global_entry": "Der globale Eintrag existiert noch nicht. Laden Sie die Integration neu.",
   "error.forbidden": "Nur ein Administrator darf die Einstellungen ändern.",
   "error.unknown": "Die Integration hat die Änderung abgelehnt."
-}, Qt = {
+}, fn = {
   "contribution.card.title": "Porucha topení",
   "contribution.widget.title": "Detekce poruch",
   "widget.title": "Detekce poruch",
@@ -978,6 +1041,14 @@ const Be = {
   "widget.active": "Aktivní",
   "widget.inactive": "Žádná",
   "widget.open": "Otevřít nastavení",
+  "widget.watch": "Sledování",
+  "widget.watch.heating": "Sledování topení aktivní",
+  "widget.watch.cooling": "Sledování chlazení aktivní",
+  "widget.watch.none": "Žádné sledování neběží",
+  "widget.countdown.label": "Další detekce",
+  "widget.countdown": "za {minutes} min",
+  "widget.countdown.of": "za {minutes} min z {total} min",
+  "widget.countdown.unknown": "bezprostředně",
   "config.title": "Detekce poruch topení",
   "config.scope": "Původ hodnot",
   "config.scope.global": "Tyto hodnoty pocházejí z globální položky. Chcete-li je změnit, přizpůsobte termostat.",
@@ -1013,6 +1084,19 @@ const Be = {
   "field.delay_minutes.helper": "Jak dlouho musí porucha trvat, než je hlášena.",
   "field.temperature_delta.helper": "Nejmenší změna teploty, která se počítá jako skutečná, nikoli jako šum.",
   "field.activation_template.helper": "Prázdné znamená bez omezení. Nepravdivá šablona detekci pozastaví.",
+  "diagram.title": "Kdy je porucha nahlášena",
+  "diagram.axis_time": "Čas",
+  "diagram.axis_change": "ΔT",
+  "diagram.expected": "Očekávaná změna",
+  "diagram.delay": "Zpoždění: {minutes} min",
+  "diagram.detection": "Porucha nahlášena",
+  "diagram.normal": "Fungující topení",
+  "diagram.failure": "Selhávající topení",
+  "diagram.window": "Okno detekce",
+  "diagram.note": "Schematické znázornění: integrace nedokáže předpovědět, jak rychle se místnost ohřeje. Skutečná topná křivka překročí očekávanou změnu před uplynutím zpoždění; selhávající ne, a porucha je nahlášena, až zpoždění uplyne.",
+  "diagram.condition": "Teplota se měří jen tehdy, jak žádaný výkon zůstává na úrovni co nejméně {threshold} % cyklu.",
+  "diagram.none": "Diagram vyžaduje zpoždění detekce a toleranci zmiany teploty.",
+  // -- Refusals -----------------------------------------------------------
   "error.out_of_range": "Hodnota je mimo povolený rozsah.",
   "error.invalid_type": "Tato hodnota nemá očekávaný typ.",
   "error.unknown_field": "Toto nastavení integrace nezná.",
@@ -1020,7 +1104,7 @@ const Be = {
   "error.no_global_entry": "Globální položka zatím neexistuje. Znovu načtěte integraci.",
   "error.forbidden": "Nastavení může měnit pouze správce.",
   "error.unknown": "Integrace změnu odmítla."
-}, Xt = {
+}, mn = {
   "contribution.card.title": "Awaria grzania",
   "contribution.widget.title": "Wykrywanie awarii",
   "widget.title": "Wykrywanie awarii",
@@ -1031,6 +1115,14 @@ const Be = {
   "widget.active": "Aktywna",
   "widget.inactive": "Brak",
   "widget.open": "Otwórz ustawienia",
+  "widget.watch": "Śledzenie",
+  "widget.watch.heating": "Śledzenie grzania aktywne",
+  "widget.watch.cooling": "Śledzenie chłodzenia aktywne",
+  "widget.watch.none": "Żadne śledzenie nie trwa",
+  "widget.countdown.label": "Następne wykrycie",
+  "widget.countdown": "za {minutes} min",
+  "widget.countdown.of": "za {minutes} min z {total} min",
+  "widget.countdown.unknown": "niebawem",
   "config.title": "Wykrywanie awarii grzania",
   "config.scope": "Pochodzenie wartości",
   "config.scope.global": "Te wartości pochodzą z wpisu globalnego. Aby je zmienić, spersonalizuj termostat.",
@@ -1058,7 +1150,7 @@ const Be = {
   "field.heating_percent_threshold": "Próg awarii grzania (udział cyklu)",
   "field.cooling_percent_threshold": "Próg awarii chłodzenia (udział cyklu)",
   "field.delay_minutes": "Opóźnienie wykrywania",
-  "field.temperature_delta": "Tolerancja zmiany temperatury",
+  "field.temperature_delta": "Tolerance zmiany temperatury",
   "field.activation_template": "Szablon aktywacji",
   "field.enabled.helper": "Po wyłączeniu termostat nie jest obserwowany i żadna awaria nie jest zgłaszana.",
   "field.heating_percent_threshold.helper": "Udział cyklu, poniżej którego grzanie uznaje się za nieskuteczne.",
@@ -1066,6 +1158,19 @@ const Be = {
   "field.delay_minutes.helper": "Jak długo awaria musi trwać, zanim zostanie zgłoszona.",
   "field.temperature_delta.helper": "Najmniejsza zmiana temperatury, która liczy się jako rzeczywista, a nie jako szum.",
   "field.activation_template.helper": "Puste oznacza brak ograniczeń. Fałszywy szablon wstrzymuje wykrywanie.",
+  "diagram.title": "Kiedy awaria jest zgłaszana",
+  "diagram.axis_time": "Czas",
+  "diagram.axis_change": "ΔT",
+  "diagram.expected": "Oczekiwana zmiana",
+  "diagram.delay": "Opóźnienie: {minutes} min",
+  "diagram.detection": "Awaria zgłoszona",
+  "diagram.normal": "Działające grzanie",
+  "diagram.failure": "Niedziałające grzanie",
+  "diagram.window": "Okno wykrywania",
+  "diagram.note": "Rysunek poglądowy: integracja nie potrafi przewidzieć, jak szybko pomieszczenie się nagrzeje. Działające grzanie przekracza oczekiwaną zmianę przed upływem opóźnienia; niedziałające nie, a awaria jest zgłaszana po upływie opóźnienia.",
+  "diagram.condition": "Temperatura jest mierzona tylko tak długo, jak żądana moc pozostaje na poziomie co najmniej {threshold} % cyklu.",
+  "diagram.none": "Diagram wymaga opóźnienia wykrywania i tolerancji zmiany temperatury.",
+  // -- Refusals -----------------------------------------------------------
   "error.out_of_range": "Wartość jest poza dozwolonym zakresem.",
   "error.invalid_type": "Ta wartość nie ma oczekiwanego typu.",
   "error.unknown_field": "To ustawienie nie jest znane integracji.",
@@ -1073,17 +1178,17 @@ const Be = {
   "error.no_global_entry": "Wpis globalny jeszcze nie istnieje. Przeładuj integrację.",
   "error.forbidden": "Tylko administrator może zmieniać ustawienia.",
   "error.unknown": "Integracja odrzuciła zmianę."
-}, K = _t(Be, { fr: Yt, de: Jt, cs: Qt, pl: Xt }), u = K.t;
-function F(n) {
-  return n in Be;
+}, V = Ct(ct, { fr: gn, de: pn, cs: fn, pl: mn }), h = V.t;
+function ee(n) {
+  return n in ct;
 }
-function I(n, e) {
-  return F(n) ? u(n) : u(e);
+function W(n, e) {
+  return ee(n) ? h(n) : h(e);
 }
-function en(n) {
-  return F(n) ? u(n) : void 0;
+function yn(n) {
+  return ee(n) ? h(n) : void 0;
 }
-const he = class he extends C {
+const we = class we extends U {
   constructor() {
     super(), this.narrow = !1;
   }
@@ -1101,38 +1206,38 @@ const he = class he extends C {
    */
   _syncLanguage() {
     const e = this.hass?.language;
-    e === void 0 || e === K.language || K.setLanguage(e).then(() => {
+    e === void 0 || e === V.language || V.setLanguage(e).then(() => {
       this.requestUpdate();
     });
   }
 };
-he.properties = {
+we.properties = {
   hass: { attribute: !1 },
   narrow: { attribute: !1, type: Boolean }
 };
-let T = he;
-const tn = "vtherm_heating_failure_detection/config/get", nn = "vtherm_heating_failure_detection/config/save", on = "vtherm_heating_failure_detection/config/scope";
-async function rn(n, e) {
+let P = we;
+const _n = "vtherm_heating_failure_detection/config/get", wn = "vtherm_heating_failure_detection/config/save", vn = "vtherm_heating_failure_detection/config/scope";
+async function $n(n, e) {
   return n.callWS({
-    type: tn,
+    type: _n,
     thermostat: e ?? null
   });
 }
-async function sn(n, e, t) {
+async function bn(n, e, t) {
   return n.callWS({
-    type: nn,
+    type: wn,
     thermostat: e ?? null,
     values: t
   });
 }
-async function an(n, e, t) {
+async function kn(n, e, t) {
   return n.callWS({
-    type: on,
+    type: vn,
     thermostat: e,
     scope: t
   });
 }
-function ee(n) {
+function oe(n) {
   if (typeof n != "object" || n === null)
     return;
   const e = n, t = e.code;
@@ -1140,12 +1245,126 @@ function ee(n) {
     return t;
   const i = e.data;
   if (typeof i == "object" && i !== null) {
-    const o = i.code;
-    if (typeof o == "string" && o !== "")
-      return o;
+    const a = i.code;
+    if (typeof a == "string" && a !== "")
+      return a;
   }
 }
-const cn = "group.more", Fe = [
+const Fe = 560, Be = 236, _ = 62, xn = 18, T = 16, q = 132, Ve = T + q + 18;
+function An(n) {
+  const e = re(n.delay_minutes), t = re(n.temperature_delta);
+  if (!(e === void 0 || t === void 0))
+    return {
+      delayMinutes: e,
+      temperatureDelta: t,
+      heatingThreshold: re(n.heating_percent_threshold)
+    };
+}
+function zn(n) {
+  return n.delayMinutes >= 1 && n.temperatureDelta >= 0;
+}
+function En(n, e) {
+  const t = Math.max(n.delayMinutes * 1.45, 2), i = Math.max(n.temperatureDelta * 1.7, 0.2), a = Fe - _ - xn, o = T + q, r = (y) => _ + y / t * a, d = (y) => o - y / i * q, s = n.delayMinutes, c = n.temperatureDelta, l = r(s), u = [
+    { minutes: 0, change: 0 },
+    { minutes: s * 0.3, change: c * 0.85 },
+    { minutes: s * 0.55, change: c * 1.12 },
+    { minutes: t, change: c * 1.35 }
+  ], f = [
+    { minutes: 0, change: 0 },
+    { minutes: s * 0.5, change: c * 0.14 },
+    { minutes: s, change: c * 0.22 },
+    { minutes: t, change: c * 0.3 }
+  ], m = (y) => y.map((E) => `${r(E.minutes)},${d(E.change)}`).join(" ");
+  return g`
+        <svg
+            class="detection"
+            viewBox="0 0 ${Fe} ${Be}"
+            role="img"
+            aria-label=${h("diagram.title")}
+        >
+            ${Ge`
+                <rect
+                    class="window"
+                    x=${_} y=${T}
+                    width=${l - _} height=${q}
+                />
+                <line class="axis" x1=${_} x2=${_} y1=${T} y2=${o} />
+                <line class="axis" x1=${_} x2=${_ + a} y1=${o} y2=${o} />
+                <line
+                    class="expected"
+                    x1=${_} x2=${_ + a}
+                    y1=${d(c)} y2=${d(c)}
+                />
+                <line
+                    class="delay"
+                    x1=${l} x2=${l}
+                    y1=${T} y2=${o}
+                />
+                <text class="label" x=${_ - 7} y=${d(c) + 3} text-anchor="end">
+                    ${Ze(c, e)}
+                </text>
+                <text class="label" x=${_ - 7} y=${o + 3} text-anchor="end">
+                    0
+                </text>
+                <polyline class="curve working" points=${m(u)} />
+                <polyline class="curve failing" points=${m(f)} />
+                <circle
+                    class="detection"
+                    cx=${l} cy=${d(c * 0.22)} r="4"
+                />
+                <text
+                    class="label detection-label"
+                    x=${l + 8} y=${d(c * 0.22) - 8}
+                >${h("diagram.detection")}</text>
+                <text class="label" x=${l} y=${Ve} text-anchor="middle">
+                    ${h("diagram.delay", { minutes: Math.round(s) })}
+                </text>
+                <text class="label" x=${_ + a} y=${Ve} text-anchor="end">
+                    ${Math.round(t)} min
+                </text>
+                <text class="label" x=${_ - 7} y=${T + 10} text-anchor="end">
+                    ${h("diagram.axis_change")}
+                </text>
+            `}
+            ${Ge`
+                <text
+                    class="label"
+                    x=${_ + a / 2} y=${Be - 4}
+                    text-anchor="middle"
+                >${h("diagram.axis_time")}</text>
+            `}
+        </svg>
+        <div class="diagram-legend">
+            <span>
+                <i class="swatch expected"></i>${h("diagram.expected")}: ${Ze(c, e)}
+            </span>
+            <span><i class="swatch working"></i>${h("diagram.normal")}</span>
+            <span><i class="swatch failing"></i>${h("diagram.failure")}</span>
+            <span><i class="swatch window"></i>${h("diagram.window")}</span>
+        </div>
+        <p class="diagram-note">${h("diagram.note")}</p>
+        ${n.heatingThreshold === void 0 ? g`` : g`<p class="diagram-note">
+                  ${h("diagram.condition", {
+    threshold: Math.round(n.heatingThreshold * 100)
+  })}
+              </p>`}
+    `;
+}
+function Sn() {
+  return g`<p class="diagram-note">${h("diagram.none")}</p>`;
+}
+function Ze(n, e) {
+  return `${Math.round(Math.abs(n) * 100) / 100} ${e}`;
+}
+function re(n) {
+  if (typeof n == "number")
+    return Number.isFinite(n) ? n : void 0;
+  if (typeof n == "string" && n.trim() !== "") {
+    const e = Number(n.trim().replace(",", "."));
+    return Number.isFinite(e) ? e : void 0;
+  }
+}
+const Tn = "group.more", dt = [
   {
     title: "group.detection",
     keys: ["enabled"]
@@ -1163,43 +1382,43 @@ const cn = "group.more", Fe = [
     keys: ["activation_template"],
     advanced: !0
   }
-], ln = Fe.flatMap(
+], On = dt.flatMap(
   (n) => n.keys
-), dn = "enabled", hn = [
+), jn = "enabled", Pn = [
   "heating_percent_threshold",
   "cooling_percent_threshold",
   "delay_minutes",
   "temperature_delta",
   "activation_template"
 ];
-function un(n) {
+function Nn(n) {
   const e = new Set(n), t = [];
-  for (const o of Fe) {
-    const r = o.keys.filter((s) => e.has(s));
-    r.length > 0 && t.push({ ...o, keys: r });
+  for (const a of dt) {
+    const o = a.keys.filter((r) => e.has(r));
+    o.length > 0 && t.push({ ...a, keys: o });
   }
-  const i = n.filter((o) => !ln.includes(o));
-  return i.length > 0 && t.push({ title: cn, keys: i }), t;
+  const i = n.filter((a) => !On.includes(a));
+  return i.length > 0 && t.push({ title: Tn, keys: i }), t;
 }
-function pn(n) {
+function Cn(n) {
   return `field.${n}`;
 }
-function gn(n) {
+function Dn(n) {
   const e = `field.${n}.helper`;
-  return F(e) ? e : void 0;
+  return ee(e) ? e : void 0;
 }
-function fn(n, e) {
-  const t = pn(n);
-  return F(t) ? e(t) : n;
+function Un(n, e) {
+  const t = Cn(n);
+  return ee(t) ? e(t) : n;
 }
-function Ze(n) {
+function lt(n) {
   return n === "number" || n === "integer";
 }
-function mn(n, e) {
-  return hn.includes(n) ? e[dn] === !1 : !1;
+function Mn(n, e) {
+  return Pn.includes(n) ? e[jn] === !1 : !1;
 }
-function _n(n, e) {
-  if (Ze(n.kind))
+function In(n, e) {
+  if (lt(n.kind))
     return {
       type: n.kind === "integer" ? "integer" : "number",
       key: n.key,
@@ -1215,21 +1434,23 @@ function _n(n, e) {
       return {
         type: "select",
         key: n.key,
-        options: yn(n, e)
+        options: Rn(n, e)
       };
+    case "template":
+      return { type: "template", key: n.key };
     case "text":
       return { type: "text", key: n.key };
     default:
       return { type: "text", key: n.key };
   }
 }
-function yn(n, e) {
+function Rn(n, e) {
   return (n.options ?? []).map((t) => ({ value: t, label: e(t) }));
 }
-function vn(n, e) {
-  return $t(_n(n, e));
+function Hn(n, e) {
+  return It(In(n, e));
 }
-const bn = "vtherm_heating_failure_detection", q = class q extends T {
+const Ln = "vtherm_heating_failure_detection", Y = class Y extends P {
   constructor() {
     super(), this._draft = {}, this._errors = {}, this._busy = !1, this.thermostatId = "", this._payload = void 0, this._notice = void 0, this._loadError = void 0;
   }
@@ -1264,23 +1485,24 @@ const bn = "vtherm_heating_failure_detection", q = class q extends T {
   }
   render() {
     if (this.hass === void 0)
-      return p``;
+      return g``;
     if (this._loadError !== void 0)
-      return p`<ha-card>
+      return g`<ha-card>
                 <div class="card-content"><p class="error">${this._loadError}</p></div>
             </ha-card>`;
     const e = this._payload;
-    return e === void 0 ? p`` : e.entry_id === null ? p`<ha-card>
+    return e === void 0 ? g`` : e.entry_id === null ? g`<ha-card>
                 <div class="card-content">
-                    <h2>${u("config.title")}</h2>
-                    <p>${u("config.no_entry")}</p>
+                    <h2>${h("config.title")}</h2>
+                    <p>${h("config.no_entry")}</p>
                 </div>
-            </ha-card>` : p`
+            </ha-card>` : g`
             <ha-card>
                 <div class="card-content">
-                    <h2>${u("config.title")}</h2>
+                    <h2>${h("config.title")}</h2>
                     ${this._renderScope(e)} ${this._renderNotice()}
                     ${this._renderFields(e)}
+                    ${this._renderDiagram(e)}
                 </div>
                 ${this._renderActions()}
             </ha-card>
@@ -1291,32 +1513,32 @@ const bn = "vtherm_heating_failure_detection", q = class q extends T {
   // -----------------------------------------------------------------
   /** Tell where the values come from, and offer the one immediate action. */
   _renderScope(e) {
-    const t = e.scope === "global", i = u(
+    const t = e.scope === "global", i = h(
       t ? "config.scope.global" : "config.scope.dedicated"
     );
-    return this._isGeneral ? p`
-                <h3>${u("config.scope")}</h3>
+    return this._isGeneral ? g`
+                <h3>${h("config.scope")}</h3>
                 <p>${i}</p>
-            ` : p`
-            <h3>${u("config.scope")}</h3>
+            ` : g`
+            <h3>${h("config.scope")}</h3>
             <p>${i}</p>
-            ${t ? p`<p>
-                      <a href="/config/integrations/integration/${bn}"
-                          >${u("config.scope.open_global")}</a
+            ${t ? g`<p>
+                      <a href="/config/integrations/integration/${Ln}"
+                          >${h("config.scope.open_global")}</a
                       >
-                  </p>` : g}
-            <p>${u("config.readonly")}</p>
+                  </p>` : p}
+            <p>${h("config.readonly")}</p>
             <div class="actions">
                 <button
                     ?disabled=${this._busy}
                     @click=${() => this._toggleScope(e.scope)}
                 >
-                    ${this._busy ? u("config.scope.pending") : u(
+                    ${this._busy ? h("config.scope.pending") : h(
       t ? "config.scope.enable" : "config.scope.disable"
     )}
                 </button>
             </div>
-            <p>${u("config.scope.immediate")}</p>
+            <p>${h("config.scope.immediate")}</p>
         `;
   }
   // -----------------------------------------------------------------
@@ -1325,25 +1547,25 @@ const bn = "vtherm_heating_failure_detection", q = class q extends T {
   /** Draw the fields, grouped, in the order the integration sent them. */
   _renderFields(e) {
     const t = new Map(
-      e.fields.map((r) => [r.key, r])
-    ), i = un(e.fields.map((r) => r.key)), o = (r) => p`
+      e.fields.map((o) => [o.key, o])
+    ), i = Nn(e.fields.map((o) => o.key)), a = (o) => g`
             <div class="fields">
-                ${r.keys.map((s) => {
-      const d = t.get(s);
-      return d === void 0 ? g : this._renderField(d);
+                ${o.keys.map((r) => {
+      const d = t.get(r);
+      return d === void 0 ? p : this._renderField(d);
     })}
             </div>
         `;
-    return p`
+    return g`
             ${i.map(
-      (r) => r.advanced === !0 ? p`<details class="advanced">
+      (o) => o.advanced === !0 ? g`<details class="advanced">
                           <summary>
-                              ${u("config.advanced", {
-        count: r.keys.length
+                              ${h("config.advanced", {
+        count: o.keys.length
       })}
                           </summary>
-                          ${o(r)}
-                      </details>` : p`<h3>${u(r.title)}</h3>${o(r)}`
+                          ${a(o)}
+                      </details>` : g`<h3>${h(o.title)}</h3>${a(o)}`
     )}
         `;
   }
@@ -1351,25 +1573,43 @@ const bn = "vtherm_heating_failure_detection", q = class q extends T {
   _renderField(e) {
     const t = this.hass;
     if (t === void 0)
-      return p``;
-    const i = gn(e.key), o = this._errors[e.key], r = mn(e.key, this._draft);
-    return p`
+      return g``;
+    const i = Dn(e.key), a = this._errors[e.key], o = Mn(e.key, this._draft), r = e.placeholder ?? "";
+    return g`
             <div class="field">
                 <ha-selector
                     .hass=${t}
-                    .selector=${vn(
+                    .selector=${Hn(
       e,
-      (s) => en(`option.${s}`) ?? s
+      (d) => yn(`option.${d}`) ?? d
     )}
                     .value=${this._draft[e.key]}
-                    .label=${fn(e.key, u)}
-                    .helper=${i === void 0 ? "" : u(i)}
-                    .disabled=${this._readOnly || this._busy || r}
-                    @value-changed=${(s) => this._onFieldChanged(e, s)}
+                    .label=${Un(e.key, h)}
+                    .helper=${i === void 0 ? "" : h(i)}
+                    .placeholder=${r}
+                    .disabled=${this._readOnly || this._busy || o}
+                    @value-changed=${(d) => this._onFieldChanged(e, d)}
                 ></ha-selector>
-                ${o === void 0 ? g : p`<div class="error">
-                          ${I(`error.${o}`, "error.unknown")}
+                ${a === void 0 ? p : g`<div class="error">
+                          ${W(`error.${a}`, "error.unknown")}
                       </div>`}
+            </div>
+        `;
+  }
+  /**
+   * Draw the window of the detection from the current draft.
+   *
+   * The picture follows the draft rather than the saved values, so the user
+   * sees the effect of an edit before saving it. The temperature unit is read
+   * from the field that carries one, and falls back to the unit of the
+   * installation.
+   */
+  _renderDiagram(e) {
+    const t = An(this._draft), i = e.fields.find((a) => a.key === "temperature_delta")?.unit ?? this.hass?.config?.unit_system?.temperature ?? "°C";
+    return g`
+            <h3>${h("diagram.title")}</h3>
+            <div class="diagram">
+                ${t === void 0 || !zn(t) ? Sn() : En(t, i)}
             </div>
         `;
   }
@@ -1377,7 +1617,7 @@ const bn = "vtherm_heating_failure_detection", q = class q extends T {
   _onFieldChanged(e, t) {
     if (t.stopPropagation(), this._draft = {
       ...this._draft,
-      [e.key]: $n(e, t.detail.value)
+      [e.key]: Wn(e, t.detail.value)
     }, this._errors[e.key] !== void 0) {
       const i = { ...this._errors };
       delete i[e.key], this._errors = i;
@@ -1390,28 +1630,28 @@ const bn = "vtherm_heating_failure_detection", q = class q extends T {
   /** The notice, when there is one. */
   _renderNotice() {
     const e = this._notice;
-    return e === void 0 ? g : p`<div class="notice ${e.kind}">${e.text}</div>`;
+    return e === void 0 ? p : g`<div class="notice ${e.kind}">${e.text}</div>`;
   }
   /** The actions of the card: discard, then save. */
   _renderActions() {
     const e = !this._readOnly && this._dirty && !this._busy;
-    return p`
+    return g`
             <div class="card-actions actions">
                 <button
                     ?disabled=${!this._dirty || this._busy}
                     @click=${() => this._discard()}
                 >
-                    ${u("config.discard")}
+                    ${h("config.discard")}
                 </button>
                 <button
                     class="primary"
                     ?disabled=${!e}
                     @click=${() => this._save()}
                 >
-                    ${this._busy ? u("config.saving") : u("config.save")}
+                    ${this._busy ? h("config.saving") : h("config.save")}
                 </button>
             </div>
-            ${this._dirty ? p`<p>${u("config.dirty")}</p>` : g}
+            ${this._dirty ? g`<p>${h("config.dirty")}</p>` : p}
         `;
   }
   // -----------------------------------------------------------------
@@ -1424,14 +1664,14 @@ const bn = "vtherm_heating_failure_detection", q = class q extends T {
       this._loadError = void 0;
       try {
         this._apply(
-          await rn(
+          await $n(
             e,
             this._isGeneral ? void 0 : this.thermostatId
           )
         );
       } catch (t) {
-        this._loadError = I(
-          `error.${ee(t) ?? ""}`,
+        this._loadError = W(
+          `error.${oe(t) ?? ""}`,
           "error.unknown"
         ), this.requestUpdate();
       }
@@ -1450,17 +1690,17 @@ const bn = "vtherm_heating_failure_detection", q = class q extends T {
     if (Object.keys(t).length !== 0) {
       this._busy = !0, this._notice = void 0, this.requestUpdate();
       try {
-        const i = await sn(
+        const i = await bn(
           e,
           this._isGeneral ? void 0 : this.thermostatId,
           t
         );
-        i.saved ? (this._apply(i), this._notice = { kind: "success", text: u("config.saved") }) : (this._payload = i, this._errors = i.errors);
+        i.saved ? (this._apply(i), this._notice = { kind: "success", text: h("config.saved") }) : (this._payload = i, this._errors = i.errors);
       } catch (i) {
         this._notice = {
           kind: "error",
-          text: I(
-            `error.${ee(i) ?? ""}`,
+          text: W(
+            `error.${oe(i) ?? ""}`,
             "error.unknown"
           )
         };
@@ -1481,12 +1721,12 @@ const bn = "vtherm_heating_failure_detection", q = class q extends T {
     const i = e === "global" ? "dedicated" : "global";
     this._busy = !0, this._notice = void 0, this.requestUpdate();
     try {
-      this._apply(await an(t, this.thermostatId, i));
-    } catch (o) {
+      this._apply(await kn(t, this.thermostatId, i));
+    } catch (a) {
       this._notice = {
         kind: "error",
-        text: I(
-          `error.${ee(o) ?? ""}`,
+        text: W(
+          `error.${oe(a) ?? ""}`,
           "error.unknown"
         )
       };
@@ -1495,10 +1735,10 @@ const bn = "vtherm_heating_failure_detection", q = class q extends T {
     }
   }
 };
-q.properties = {
-  ...T.properties,
+Y.properties = {
+  ...P.properties,
   thermostatId: { attribute: !1, type: String }
-}, q.styles = He`
+}, Y.styles = tt`
         /* The section sits where a native configuration section sits: the same
            margin around it, and a card of the same width. The dashboard adds no
            frame around a plugin's contribution, so this element draws the
@@ -1579,6 +1819,9 @@ q.properties = {
             align-items: center;
         }
         .card-actions {
+            /* The actions of the card sit on the right, as in the sections of
+               the dashboard: the eye finds "save" where it expects it. */
+            justify-content: flex-end;
             padding: 8px 16px 16px;
         }
         button {
@@ -1599,10 +1842,101 @@ q.properties = {
             opacity: 0.5;
             cursor: default;
         }
+        /* The diagram of the detection window: an inline SVG that scales with
+           the width of the card, drawn with the colors of the theme. */
+        .diagram {
+            margin: 12px 0 4px;
+        }
+        .diagram svg {
+            display: block;
+            width: 100%;
+            max-width: 560px;
+            height: auto;
+            overflow: visible;
+        }
+        .diagram .window {
+            fill: var(--primary-color);
+            opacity: 0.06;
+        }
+        .diagram .axis {
+            stroke: var(--divider-color);
+            stroke-width: 1;
+        }
+        .diagram .expected {
+            stroke: var(--secondary-text-color);
+            stroke-width: 1;
+            stroke-dasharray: 4 3;
+        }
+        .diagram .delay {
+            stroke: var(--warning-color, var(--secondary-text-color));
+            stroke-width: 1.5;
+            stroke-dasharray: 2 3;
+        }
+        .diagram .curve {
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .diagram .curve.working {
+            stroke: var(--success-color, var(--primary-color));
+        }
+        .diagram .curve.failing {
+            stroke: var(--error-color);
+        }
+        .diagram .detection {
+            fill: var(--error-color);
+        }
+        .diagram .label {
+            font-size: 11px;
+            fill: var(--secondary-text-color);
+        }
+        .diagram .detection-label {
+            fill: var(--error-color);
+        }
+        .diagram-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 16px;
+            font-size: 0.8125rem;
+            color: var(--secondary-text-color);
+        }
+        .diagram-legend > span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .diagram-legend .swatch {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            flex: 0 0 10px;
+        }
+        .diagram-legend .swatch.expected {
+            background: repeating-linear-gradient(
+                45deg,
+                var(--secondary-text-color) 0 2px,
+                transparent 2px 4px
+            );
+        }
+        .diagram-legend .swatch.working {
+            background: var(--success-color, var(--primary-color));
+        }
+        .diagram-legend .swatch.failing {
+            background: var(--error-color);
+        }
+        .diagram-legend .swatch.window {
+            background: var(--primary-color);
+            opacity: 0.3;
+        }
+        .diagram-note {
+            margin: 6px 0 0;
+            font-size: 0.8125rem;
+        }
     `;
-let ie = q;
-function $n(n, e) {
-  if (!Ze(n.kind))
+let le = Y;
+function Wn(n, e) {
+  if (!lt(n.kind))
     return e;
   if (typeof e == "number")
     return n.kind === "integer" ? Math.round(e) : e;
@@ -1616,10 +1950,10 @@ function $n(n, e) {
   }
   return e;
 }
-const wn = "heating_failure_state", kn = "heating_failure_detection_manager", An = "heating_failure_state", En = "cooling_failure_state";
-function Ye(n, e) {
+const Kn = "heating_failure_state", Gn = "heating_failure_detection_manager", qn = "heating_failure_state", Fn = "cooling_failure_state", ht = "heating_tracking", ut = "cooling_tracking", Bn = "detection_delay_min";
+function gt(n, e) {
   try {
-    return vt(n, e);
+    return Ut(n, e);
   } catch {
     return {
       deviceId: void 0,
@@ -1629,94 +1963,162 @@ function Ye(n, e) {
     };
   }
 }
-function zn(n, e) {
-  return Ye(n, e).climate;
+function Vn(n, e) {
+  return gt(n, e).climate;
 }
-function Sn(n, e) {
-  return Ye(n, e).byKey[wn];
+function Zn(n, e) {
+  return gt(n, e).byKey[Kn];
 }
-function oe(n, e) {
-  return e === "" ? !1 : Sn(n, e) !== void 0;
+function he(n, e) {
+  return e === "" ? !1 : Zn(n, e) !== void 0;
 }
-function xn(n, e) {
-  const t = zn(n, e);
+function L(n, e) {
+  const t = Vn(n, e);
   if (t === void 0)
     return;
-  const o = n.states[t]?.attributes?.[kn];
-  if (!(typeof o != "object" || o === null))
-    return o;
+  const a = n.states[t]?.attributes?.[Gn];
+  if (!(typeof a != "object" || a === null))
+    return a;
 }
-function Re(n, e) {
+function Ye(n, e) {
   const t = n?.[e];
   return typeof t == "string" ? t : void 0;
 }
-function Tn(n, e) {
-  const t = xn(n, e);
-  return t === void 0 ? "unconfigured" : Re(t, An) === "on" ? "heating" : Re(t, En) === "on" ? "cooling" : "healthy";
+function Yn(n, e) {
+  const t = L(n, e);
+  return t === void 0 ? "unconfigured" : Ye(t, qn) === "on" ? "heating" : Ye(t, Fn) === "on" ? "cooling" : "healthy";
 }
-const On = {
+const Je = {
+  isTracking: !1,
+  remainingMinutes: void 0,
+  elapsedMinutes: void 0
+};
+function ue(n, e) {
+  const t = n?.[e];
+  return typeof t == "number" && Number.isFinite(t) ? t : void 0;
+}
+function Z(n, e) {
+  const t = n?.[e];
+  if (typeof t != "object" || t === null)
+    return Je;
+  const i = t;
+  return i.is_tracking !== !0 ? Je : {
+    isTracking: !0,
+    remainingMinutes: ue(i, "remaining_time_min"),
+    elapsedMinutes: ue(i, "elapsed_time_min")
+  };
+}
+function Jn(n, e) {
+  return Z(
+    L(n, e),
+    ht
+  );
+}
+function Xn(n, e) {
+  return Z(
+    L(n, e),
+    ut
+  );
+}
+function Qn(n, e) {
+  const t = Jn(n, e);
+  return t.isTracking ? t : Xn(n, e);
+}
+function ei(n, e) {
+  const t = L(n, e);
+  return t === void 0 ? "none" : Z(t, ht).isTracking ? "heating" : Z(t, ut).isTracking ? "cooling" : "none";
+}
+function ti(n, e) {
+  return ue(L(n, e), Bn);
+}
+const ni = {
   heating: "widget.heating",
   cooling: "widget.cooling",
   healthy: "widget.healthy",
   unconfigured: "widget.unconfigured"
-}, Pn = {
+}, ii = {
   heating: "mdi:radiator-off",
   cooling: "mdi:snowflake-off",
   healthy: "mdi:radiator",
   unconfigured: "mdi:help-circle-outline"
-}, G = class G extends T {
+}, ai = {
+  heating: "widget.watch.heating",
+  cooling: "widget.watch.cooling",
+  none: "widget.watch.none"
+}, J = class J extends P {
   constructor() {
     super(), this.thermostatId = "";
   }
   render() {
     const e = this.hass;
     if (e === void 0 || this.thermostatId === "")
-      return p``;
-    if (!oe(e, this.thermostatId))
-      return p`<p class="state unconfigured">
-                ${u("widget.unconfigured")}
+      return g``;
+    if (!he(e, this.thermostatId))
+      return g`<p class="state unconfigured">
+                ${h("widget.unconfigured")}
             </p>`;
-    const t = Tn(e, this.thermostatId);
-    return p`
-            <h2>${u("widget.title")}</h2>
+    const t = Yn(e, this.thermostatId), i = ei(e, this.thermostatId);
+    return g`
+            <h2>${h("widget.title")}</h2>
             ${this._renderState(t)}
             <dl>
                 ${this._entry(
-      u("widget.heating"),
+      h("widget.heating"),
       this._marker(t === "heating")
     )}
                 ${this._entry(
-      u("widget.cooling"),
+      h("widget.cooling"),
       this._marker(t === "cooling")
     )}
+                ${this._entry(h("widget.watch"), h(ai[i]))}
+                ${this._renderCountdown(i)}
             </dl>
         `;
   }
   /** The headline of the state, with its icon and its severity. */
   _renderState(e) {
-    return p`
+    return g`
             <p class="state ${e === "healthy" ? "healthy" : "problem"}">
-                <ha-icon icon=${Pn[e]}></ha-icon>
-                <span>${u(On[e])}</span>
+                <ha-icon icon=${ii[e]}></ha-icon>
+                <span>${h(ni[e])}</span>
             </p>
         `;
   }
   /** A failure marker: active or absent, never a healthy claim on its own. */
   _marker(e) {
-    return u(e ? "widget.active" : "widget.inactive");
+    return h(e ? "widget.active" : "widget.inactive");
+  }
+  /**
+   * The time left before the next detection, when a period is running.
+   *
+   * The row is omitted rather than shown empty when nothing is watched: a
+   * "—" would suggest a delay that is not counting, while the absence says
+   * plainly that no verdict is pending.
+   */
+  _renderCountdown(e) {
+    const t = this.hass;
+    if (e === "none" || t === void 0)
+      return p;
+    const a = Qn(t, this.thermostatId).remainingMinutes, o = ti(t, this.thermostatId), r = a === void 0 ? h("widget.countdown.unknown") : o === void 0 ? h("widget.countdown", {
+      minutes: se(a)
+    }) : h("widget.countdown.of", {
+      minutes: se(a),
+      total: se(o)
+    });
+    return g`${this._entry(h("widget.countdown.label"), r)}`;
   }
   /** One label-value pair. */
   _entry(e, t) {
-    return p`
+    return g`
             <dt>${e}</dt>
             <dd>${t}</dd>
         `;
   }
 };
-G.properties = {
-  ...T.properties,
+J.properties = {
+  ...P.properties,
   thermostatId: { attribute: !1, type: String }
-}, G.styles = He`
+}, J.styles = tt`
         /* The dashboard draws the card around a widget: this element only adds
            the padding of that card, so that the title of the widget sits at the
            same distance from the border as the title of a native one. */
@@ -1763,50 +2165,53 @@ G.properties = {
             text-align: right;
         }
     `;
-let re = G;
-const M = "vtherm_heating_failure_detection";
-function Je(n, e) {
+let ge = J;
+function se(n) {
+  return Math.max(1, Math.round(n));
+}
+const K = "vtherm_heating_failure_detection";
+function pt(n, e) {
   customElements.get(n) === void 0 && customElements.define(n, e);
 }
-Je("vtherm-heating-failure-widget", re);
-Je("vtherm-heating-failure-config", ie);
-St();
-pt({
-  id: M,
-  translations: K,
+pt("vtherm-heating-failure-widget", ge);
+pt("vtherm-heating-failure-config", le);
+Gt();
+Ot({
+  id: K,
+  translations: V,
   contributions: {
     thermostat_widget: [
       {
-        id: `${M}.widget.failure_state`,
+        id: `${K}.widget.failure_state`,
         component: "vtherm-heating-failure-widget",
         size: { columns: 1, rows: 2 },
         placement: { last: !0 },
         // The failure sensor exists only for a covered thermostat, so
         // the condition is exact without reading the configuration.
-        visible: ({ hass: n, thermostatId: e }) => oe(n, e)
+        visible: ({ hass: n, thermostatId: e }) => he(n, e)
       }
     ],
     thermostat_config: [
       {
-        id: `${M}.tab.settings`,
+        id: `${K}.tab.settings`,
         title: "contribution.card.title",
         icon: "mdi:radiator-off",
         component: "vtherm-heating-failure-config",
-        group: be.features,
+        group: Se.features,
         placement: { last: !0 },
         // The card owns its cycle: the dashboard's draft cannot save our
         // fields, so it must draw no save bar of its own.
         save_actions: "component",
-        visible: ({ hass: n, thermostatId: e }) => oe(n, e)
+        visible: ({ hass: n, thermostatId: e }) => he(n, e)
       }
     ],
     general_config: [
       {
-        id: `${M}.tab.global`,
+        id: `${K}.tab.global`,
         title: "contribution.card.title",
         icon: "mdi:radiator-off",
         component: "vtherm-heating-failure-config",
-        group: be.features,
+        group: Se.features,
         placement: { last: !0 },
         save_actions: "component"
       }

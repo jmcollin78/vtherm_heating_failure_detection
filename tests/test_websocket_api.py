@@ -19,6 +19,7 @@ from custom_components.vtherm_heating_failure_detection import (
     websocket_api,
 )
 from custom_components.vtherm_heating_failure_detection.const import (
+    CONF_ACTIVATION_TEMPLATE,
     CONF_DELAY_MINUTES,
     CONF_HEATING_PERCENT_THRESHOLD,
     CONF_TEMPERATURE_DELTA,
@@ -228,6 +229,28 @@ def test_the_read_payload_describes_every_field(
         field for field in payload["fields"] if field["key"] == CONF_DELAY_MINUTES
     )
     assert delay["unit"] == "min"
+
+
+def test_the_read_payload_carries_the_template_placeholder(
+    hass: FakeHass, connection: FakeConnection
+) -> None:
+    """The card shows an example in the empty template box.
+
+    The placeholder travels with the field description, like the bounds: the
+    card draws its hint from the integration rather than from a copy that a
+    newer bundle may not have.
+    """
+    _global_entry(hass)
+
+    _read(hass, connection, None)
+
+    template = next(
+        field
+        for field in connection.result["fields"]
+        if field["key"] == CONF_ACTIVATION_TEMPLATE
+    )
+    assert template["kind"] == "template"
+    assert template["placeholder"] == "{{ True }}"
 
 
 def test_the_read_payload_is_always_complete(

@@ -37,7 +37,7 @@ def _field_selector(field: ConfigField) -> selector.Selector:
     """
     if field.kind == "boolean":
         return selector.BooleanSelector()
-    if field.kind == "text":
+    if field.kind in ("text", "template"):
         return selector.TemplateSelector()
     return selector.NumberSelector(
         selector.NumberSelectorConfig(

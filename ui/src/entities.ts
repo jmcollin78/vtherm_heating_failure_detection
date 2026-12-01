@@ -29,6 +29,13 @@ export const CONFIGURED_ATTRIBUTE = "is_heating_failure_detection_configured";
 export const HEATING_FAILURE_STATE = "heating_failure_state";
 export const COOLING_FAILURE_STATE = "cooling_failure_state";
 
+/** The tracking attributes the manager publishes, one per failure type. */
+export const HEATING_TRACKING_ATTRIBUTE = "heating_tracking";
+export const COOLING_TRACKING_ATTRIBUTE = "cooling_tracking";
+
+/** The delay the manager applies, in minutes. */
+export const DELAY_MINUTES_ATTRIBUTE = "detection_delay_min";
+
 /** The state of an entity, or `undefined` when the registry holds none. */
 export function stateOf(hass: Hass, entityId: string): HassState | undefined {
     return hass.states[entityId];
@@ -165,4 +172,151 @@ export function thermostatName(hass: Hass, thermostatId: string): string {
         return friendly;
     }
     return thermostatId;
+}
+
+/**
+ * The state of one tracking period, as the manager publishes it.
+ *
+ * The manager starts a period when the power condition for a failure type is
+ * met, and concludes when the delay has elapsed. The card shows that period so
+ * that a user can tell "watching" from "nothing happening": the two look
+ * identical otherwise, and a failure would seem to appear from nowhere.
+ */
+export interface TrackingState {
+    /** Whether a period is running for this failure type. */
+    readonly isTracking: boolean;
+    /** The time left before the detection concludes, in minutes. */
+    readonly remainingMinutes: number | undefined;
+    /** The time already spent watching, in minutes. */
+    readonly elapsedMinutes: number | undefined;
+}
+
+/** No tracking period: the shape returned when the attribute is absent. */
+const NOT_TRACKING: TrackingState = {
+    isTracking: false,
+    remainingMinutes: undefined,
+    elapsedMinutes: undefined,
+};
+
+/** Read one finite number from an attribute record, or `undefined`. */
+function numberOf(
+    record: Readonly<Record<string, unknown>> | undefined,
+    key: string,
+): number | undefined {
+    const value = record?.[key];
+    return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+/**
+ * The tracking period of one failure type.
+ *
+ * The manager publishes `heating_tracking` and `cooling_tracking` as objects
+ * carrying `is_tracking`, `remaining_time_min` and `elapsed_time_min`. An
+ * attribute that is missing or malformed is reported as not tracking rather
+ * than guessed: a card that invented a running period would announce a failure
+ * that nobody is watching for.
+ *
+ * @param attributes - The published attributes of the manager.
+ * @param key - The attribute of the failure type.
+ */
+function trackingOf(
+    attributes: Readonly<Record<string, unknown>> | undefined,
+    key: string,
+): TrackingState {
+    const tracking = attributes?.[key];
+    if (typeof tracking !== "object" || tracking === null) {
+        return NOT_TRACKING;
+    }
+    const record = tracking as Readonly<Record<string, unknown>>;
+    if (record["is_tracking"] !== true) {
+        return NOT_TRACKING;
+    }
+    return {
+        isTracking: true,
+        remainingMinutes: numberOf(record, "remaining_time_min"),
+        elapsedMinutes: numberOf(record, "elapsed_time_min"),
+    };
+}
+
+/** The tracking period of the heating failure detection. */
+export function heatingTrackingOf(
+    hass: Hass,
+    thermostatId: string,
+): TrackingState {
+    return trackingOf(
+        managerAttributes(hass, thermostatId),
+        HEATING_TRACKING_ATTRIBUTE,
+    );
+}
+
+/** The tracking period of the cooling failure detection. */
+export function coolingTrackingOf(
+    hass: Hass,
+    thermostatId: string,
+): TrackingState {
+    return trackingOf(
+        managerAttributes(hass, thermostatId),
+        COOLING_TRACKING_ATTRIBUTE,
+    );
+}
+
+/**
+ * The tracking period that is running, if any.
+ *
+ * The two periods are exclusive in practice: the manager only watches heating
+ * while it heats and cooling while it cools. If both claim to run — a stale
+ * attribute after a reload — the heating one is reported, matching the order in
+ * which the failure state is read.
+ */
+export function activeTrackingOf(
+    hass: Hass,
+    thermostatId: string,
+): TrackingState {
+    const heating = heatingTrackingOf(hass, thermostatId);
+    if (heating.isTracking) {
+        return heating;
+    }
+    return coolingTrackingOf(hass, thermostatId);
+}
+
+/**
+ * Whether the detection currently watches the heating, the cooling, or neither.
+ *
+ * It reads the running tracking period rather than the HVAC mode of the
+ * thermostat: the period is started by the detection itself, at the one moment
+ * the power condition it tests is met, so it is the exact answer to "what is
+ * being watched now". A thermostat in `heat` mode whose power is below the
+ * threshold watches nothing, and saying otherwise would be wrong.
+ */
+export type WatchState = "heating" | "cooling" | "none";
+
+/** What the detection watches right now. */
+export function watchStateOf(hass: Hass, thermostatId: string): WatchState {
+    const attributes = managerAttributes(hass, thermostatId);
+    if (attributes === undefined) {
+        return "none";
+    }
+    if (trackingOf(attributes, HEATING_TRACKING_ATTRIBUTE).isTracking) {
+        return "heating";
+    }
+    if (trackingOf(attributes, COOLING_TRACKING_ATTRIBUTE).isTracking) {
+        return "cooling";
+    }
+    return "none";
+}
+
+/**
+ * The detection delay the manager applies, in minutes.
+ *
+ * It is the configured delay, published on the manager: the widget shows a
+ * countdown against it, so a reader can tell "two minutes left out of fifteen"
+ * from "two minutes left out of ninety". It is `undefined` when the attribute is
+ * absent, in which case the widget shows the countdown without a reference
+ * rather than inventing one.
+ */
+export function detectionDelayOf(
+    hass: Hass,
+    thermostatId: string,
+): number | undefined {
+    return numberOf(managerAttributes(hass, thermostatId), DELAY_MINUTES_ATTRIBUTE);
 }

@@ -25,6 +25,14 @@ export const en = {
     "widget.active": "Active",
     "widget.inactive": "None",
     "widget.open": "Open the settings",
+    "widget.watch": "Tracking",
+    "widget.watch.heating": "Heating tracking active",
+    "widget.watch.cooling": "Cooling tracking active",
+    "widget.watch.none": "Nothing tracked",
+    "widget.countdown.label": "Next detection",
+    "widget.countdown": "in {minutes} min",
+    "widget.countdown.of": "in {minutes} min, out of {total} min",
+    "widget.countdown.unknown": "pending",
 
     // -- Configuration card -------------------------------------------------
     "config.title": "Heating failure detection",
@@ -82,6 +90,23 @@ export const en = {
     "field.activation_template.helper":
         "Empty means no restriction. A template evaluating to false suspends the detection.",
 
+    // -- Detection diagram --------------------------------------------------
+    "diagram.title": "When a failure is declared",
+    "diagram.axis_time": "Time",
+    "diagram.axis_change": "ΔT",
+    "diagram.expected": "Expected change",
+    "diagram.delay": "Delay: {minutes} min",
+    "diagram.detection": "Failure declared",
+    "diagram.normal": "Heating that works",
+    "diagram.failure": "Heating that does not",
+    "diagram.window": "Detection window",
+    "diagram.note":
+        "Schematic picture: the integration cannot predict how fast the room warms. A real heating curve crosses the expected change before the delay; a failing one does not, and the failure is declared when the delay runs out.",
+    "diagram.condition":
+        "The temperature is only measured while the requested power stays at or above {threshold} % of the cycle.",
+    "diagram.none":
+        "The diagram needs a detection delay and a temperature change tolerance.",
+
     // -- Refusals -----------------------------------------------------------
     "error.out_of_range": "The value is outside the accepted range.",
     "error.invalid_type": "This value is not of the expected type.",
@@ -109,6 +134,14 @@ const fr = {
     "widget.active": "Active",
     "widget.inactive": "Aucune",
     "widget.open": "Ouvrir les réglages",
+    "widget.watch": "Suivi",
+    "widget.watch.heating": "Suivi du chauffage actif",
+    "widget.watch.cooling": "Suivi du refroidissement actif",
+    "widget.watch.none": "Aucun suivi en cours",
+    "widget.countdown.label": "Prochaine détection",
+    "widget.countdown": "dans {minutes} min",
+    "widget.countdown.of": "dans {minutes} min, sur {total} min",
+    "widget.countdown.unknown": "imminente",
 
     "config.title": "Détection des pannes de chauffe",
     "config.scope": "Provenance des valeurs",
@@ -147,7 +180,7 @@ const fr = {
         "Seuil de panne de froid (part du cycle)",
     "field.delay_minutes": "Délai de détection",
     "field.temperature_delta": "Tolérance de variation de température",
-    "field.activation_template": "Gabarit d'activation",
+    "field.activation_template": "Template d'activation",
 
     "field.enabled.helper":
         "Désactivée, le thermostat n'est pas surveillé et aucune panne n'est déclarée.",
@@ -160,8 +193,25 @@ const fr = {
     "field.temperature_delta.helper":
         "La plus petite variation de température qui compte comme réelle plutôt que comme bruit.",
     "field.activation_template.helper":
-        "Vide signifie aucune restriction. Un gabarit faux suspend la détection.",
+        "Vide signifie aucune restriction. Un template faux suspend la détection.",
 
+    "diagram.title": "Quand une panne est déclarée",
+    "diagram.axis_time": "Temps",
+    "diagram.axis_change": "ΔT",
+    "diagram.expected": "Variation attendue",
+    "diagram.delay": "Délai : {minutes} min",
+    "diagram.detection": "Panne déclarée",
+    "diagram.normal": "Chauffage qui fonctionne",
+    "diagram.failure": "Chauffage défaillant",
+    "diagram.window": "Fenêtre de détection",
+    "diagram.note":
+        "Schéma indicatif : l'intégration ne peut pas prévoir la vitesse de montée en température. Un chauffage qui fonctionne franchit la variation attendue avant le délai ; un chauffage défaillant ne la franchit pas et la panne est déclarée à l'échéance du délai.",
+    "diagram.condition":
+        "La température n'est mesurée que tant que la puissance demandée reste supérieure ou égale à {threshold} % du cycle.",
+    "diagram.none":
+        "Le schéma nécessite un délai de détection et une tolérance de variation de température.",
+
+    // -- Refusals -----------------------------------------------------------
     "error.out_of_range": "La valeur est en dehors de la plage admise.",
     "error.invalid_type": "Cette valeur n'est pas du type attendu.",
     "error.unknown_field": "Ce réglage n'est pas connu de l'intégration.",
@@ -186,6 +236,14 @@ const de = {
     "widget.active": "Aktiv",
     "widget.inactive": "Keiner",
     "widget.open": "Einstellungen öffnen",
+    "widget.watch": "Überwachung",
+    "widget.watch.heating": "Heizungsüberwachung aktiv",
+    "widget.watch.cooling": "Kühlungsüberwachung aktiv",
+    "widget.watch.none": "Keine Überwachung läuft",
+    "widget.countdown.label": "Nächste Erkennung",
+    "widget.countdown": "in {minutes} min",
+    "widget.countdown.of": "in {minutes} min von {total} min",
+    "widget.countdown.unknown": "unmittelbar bevorstehend",
 
     "config.title": "Erkennung von Heizungsausfällen",
     "config.scope": "Herkunft der Werte",
@@ -239,6 +297,23 @@ const de = {
     "field.activation_template.helper":
         "Leer bedeutet keine Einschränkung. Eine falsche Vorlage setzt die Erkennung aus.",
 
+    "diagram.title": "Wann ein Ausfall gemeldet wird",
+    "diagram.axis_time": "Zeit",
+    "diagram.axis_change": "ΔT",
+    "diagram.expected": "Erwartete Änderung",
+    "diagram.delay": "Verzögerung: {minutes} min",
+    "diagram.detection": "Ausfall gemeldet",
+    "diagram.normal": "Funktionierende Heizung",
+    "diagram.failure": "Ausfallende Heizung",
+    "diagram.window": "Erkennungsfenster",
+    "diagram.note":
+        "Schematische Darstellung: Die Integration kann nicht vorhersagen, wie schnell sich der Raum erwärmt. Eine echte Heizkurve überschreitet die erwartete Änderung vor Ablauf der Verzögerung; eine ausfallende nicht, und der Ausfall wird am Ende der Verzögerung gemeldet.",
+    "diagram.condition":
+        "Die Temperatur wird nur gemessen, solange die angeforderte Leistung bei mindestens {threshold} % des Zyklus bleibt.",
+    "diagram.none":
+        "Das Diagramm benötigt eine Erkennungsverzögerung und eine Toleranz der Temperaturänderung.",
+
+    // -- Refusals -----------------------------------------------------------
     "error.out_of_range": "Der Wert liegt außerhalb des zulässigen Bereichs.",
     "error.invalid_type": "Dieser Wert hat nicht den erwarteten Typ.",
     "error.unknown_field": "Diese Einstellung ist der Integration nicht bekannt.",
@@ -262,6 +337,14 @@ const cs = {
     "widget.active": "Aktivní",
     "widget.inactive": "Žádná",
     "widget.open": "Otevřít nastavení",
+    "widget.watch": "Sledování",
+    "widget.watch.heating": "Sledování topení aktivní",
+    "widget.watch.cooling": "Sledování chlazení aktivní",
+    "widget.watch.none": "Žádné sledování neběží",
+    "widget.countdown.label": "Další detekce",
+    "widget.countdown": "za {minutes} min",
+    "widget.countdown.of": "za {minutes} min z {total} min",
+    "widget.countdown.unknown": "bezprostředně",
 
     "config.title": "Detekce poruch topení",
     "config.scope": "Původ hodnot",
@@ -315,6 +398,23 @@ const cs = {
     "field.activation_template.helper":
         "Prázdné znamená bez omezení. Nepravdivá šablona detekci pozastaví.",
 
+    "diagram.title": "Kdy je porucha nahlášena",
+    "diagram.axis_time": "Čas",
+    "diagram.axis_change": "ΔT",
+    "diagram.expected": "Očekávaná změna",
+    "diagram.delay": "Zpoždění: {minutes} min",
+    "diagram.detection": "Porucha nahlášena",
+    "diagram.normal": "Fungující topení",
+    "diagram.failure": "Selhávající topení",
+    "diagram.window": "Okno detekce",
+    "diagram.note":
+        "Schematické znázornění: integrace nedokáže předpovědět, jak rychle se místnost ohřeje. Skutečná topná křivka překročí očekávanou změnu před uplynutím zpoždění; selhávající ne, a porucha je nahlášena, až zpoždění uplyne.",
+    "diagram.condition":
+        "Teplota se měří jen tehdy, jak žádaný výkon zůstává na úrovni co nejméně {threshold} % cyklu.",
+    "diagram.none":
+        "Diagram vyžaduje zpoždění detekce a toleranci zmiany teploty.",
+
+    // -- Refusals -----------------------------------------------------------
     "error.out_of_range": "Hodnota je mimo povolený rozsah.",
     "error.invalid_type": "Tato hodnota nemá očekávaný typ.",
     "error.unknown_field": "Toto nastavení integrace nezná.",
@@ -338,6 +438,14 @@ const pl = {
     "widget.active": "Aktywna",
     "widget.inactive": "Brak",
     "widget.open": "Otwórz ustawienia",
+    "widget.watch": "Śledzenie",
+    "widget.watch.heating": "Śledzenie grzania aktywne",
+    "widget.watch.cooling": "Śledzenie chłodzenia aktywne",
+    "widget.watch.none": "Żadne śledzenie nie trwa",
+    "widget.countdown.label": "Następne wykrycie",
+    "widget.countdown": "za {minutes} min",
+    "widget.countdown.of": "za {minutes} min z {total} min",
+    "widget.countdown.unknown": "niebawem",
 
     "config.title": "Wykrywanie awarii grzania",
     "config.scope": "Pochodzenie wartości",
@@ -375,7 +483,7 @@ const pl = {
     "field.cooling_percent_threshold":
         "Próg awarii chłodzenia (udział cyklu)",
     "field.delay_minutes": "Opóźnienie wykrywania",
-    "field.temperature_delta": "Tolerancja zmiany temperatury",
+    "field.temperature_delta": "Tolerance zmiany temperatury",
     "field.activation_template": "Szablon aktywacji",
 
     "field.enabled.helper":
@@ -391,6 +499,23 @@ const pl = {
     "field.activation_template.helper":
         "Puste oznacza brak ograniczeń. Fałszywy szablon wstrzymuje wykrywanie.",
 
+    "diagram.title": "Kiedy awaria jest zgłaszana",
+    "diagram.axis_time": "Czas",
+    "diagram.axis_change": "ΔT",
+    "diagram.expected": "Oczekiwana zmiana",
+    "diagram.delay": "Opóźnienie: {minutes} min",
+    "diagram.detection": "Awaria zgłoszona",
+    "diagram.normal": "Działające grzanie",
+    "diagram.failure": "Niedziałające grzanie",
+    "diagram.window": "Okno wykrywania",
+    "diagram.note":
+        "Rysunek poglądowy: integracja nie potrafi przewidzieć, jak szybko pomieszczenie się nagrzeje. Działające grzanie przekracza oczekiwaną zmianę przed upływem opóźnienia; niedziałające nie, a awaria jest zgłaszana po upływie opóźnienia.",
+    "diagram.condition":
+        "Temperatura jest mierzona tylko tak długo, jak żądana moc pozostaje na poziomie co najmniej {threshold} % cyklu.",
+    "diagram.none":
+        "Diagram wymaga opóźnienia wykrywania i tolerancji zmiany temperatury.",
+
+    // -- Refusals -----------------------------------------------------------
     "error.out_of_range": "Wartość jest poza dozwolonym zakresem.",
     "error.invalid_type": "Ta wartość nie ma oczekiwanego typu.",
     "error.unknown_field": "To ustawienie nie jest znane integracji.",
