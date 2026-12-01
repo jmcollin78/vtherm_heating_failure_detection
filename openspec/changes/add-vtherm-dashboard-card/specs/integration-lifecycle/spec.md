@@ -38,9 +38,13 @@ Après la création, la modification ou la suppression d'une entrée, le plugin 
 - **WHEN** une valeur est enregistrée depuis le dashboard pour un thermostat
 - **THEN** la détection de ce thermostat reprend les nouvelles valeurs sans que les autres thermostats soient rechargés
 
+#### Scenario: Thermostat sans identifiant unique d'entrée
+- **WHEN** le thermostat à recharger a une entrée de configuration dont l'identifiant unique est vide
+- **THEN** son entrée est résolue depuis l'identité du thermostat et le rechargement a bien lieu
+
 ### Requirement: Dépendances déclarées
 
-Le manifeste SHALL déclarer la dépendance `versatile_thermostat`, la dépendance `vtherm_api` en version `0.5.0` ou supérieure, les dépendances d'ordre `http` et `vtherm_dashboard`, `config_flow` activé, le type d'intégration `service` et la classe IoT `calculated`. Le dépôt SHALL cibler Home Assistant `2026.7.1` ou supérieur et Python `3.13` ou supérieur.
+Le manifeste SHALL déclarer la dépendance `versatile_thermostat`, la dépendance `vtherm_api` en version `0.13.1` ou supérieure, les dépendances d'ordre `http` et `vtherm_dashboard`, `config_flow` activé, le type d'intégration `service` et la classe IoT `calculated`. Le dépôt SHALL cibler Home Assistant `2026.7.1` ou supérieur et Python `3.13` ou supérieur.
 
 #### Scenario: Installation via HACS
 - **WHEN** Home Assistant installe le plugin

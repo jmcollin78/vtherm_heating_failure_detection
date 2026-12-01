@@ -44,7 +44,7 @@ La factory SHALL être désenregistrée auprès de Versatile Thermostat lorsque 
 
 ### Requirement: Rechargement ciblé des thermostats
 
-Après la création, la modification ou la suppression d'une entrée, le plugin SHALL recharger uniquement les thermostats concernés. Pour une surcharge, seul son thermostat SHALL être rechargé. Pour une entrée globale, SHALL être rechargés tous les thermostats sauf ceux couverts par une surcharge. Le rechargement SHALL n'être déclenché que si Home Assistant est déjà en état `running`.
+Après la création, la modification ou la suppression d'une entrée, le plugin SHALL recharger uniquement les thermostats concernés, et SHALL les désigner par leur identité de thermostat pour résoudre leur entrée de configuration. Pour une surcharge, seul son thermostat SHALL être rechargé. Pour une entrée globale, SHALL être rechargés tous les thermostats sauf ceux couverts par une surcharge. Le rechargement SHALL n'être déclenché que si Home Assistant est déjà en état `running`.
 
 #### Scenario: Modification de la surcharge d'un thermostat
 - **WHEN** les options d'une surcharge sont modifiées
@@ -58,6 +58,10 @@ Après la création, la modification ou la suppression d'une entrée, le plugin 
 - **WHEN** une entrée est chargée pendant le démarrage, avant l'état `running`
 - **THEN** aucun rechargement de thermostat n'est déclenché
 
+#### Scenario: Thermostat sans identifiant unique d'entrée
+- **WHEN** le thermostat à recharger a une entrée de configuration dont l'identifiant unique est vide
+- **THEN** son entrée est résolue depuis l'identité du thermostat et le rechargement a bien lieu
+
 ### Requirement: Propagation de la configuration aux gestionnaires
 
 Le plugin SHALL conserver dans `hass.data` les valeurs de chaque entrée, indexées par identifiant d'entrée, et SYNCroniser cette copie à chaque modification d'options, afin que les gestionnaires lisent une configuration fraîche.
@@ -68,12 +72,16 @@ Le plugin SHALL conserver dans `hass.data` les valeurs de chaque entrée, index�
 
 ### Requirement: Dépendances déclarées
 
-Le manifeste SHALL déclarer la dépendance `versatile_thermostat`, la dépendance `vtherm_api` en version `0.5.0` ou supérieure, `config_flow` activé, le type d'intégration `service` et la classe IoT `calculated`. Le dépôt SHALL cibler Home Assistant `2026.7.1` ou supérieur et Python `3.13` ou supérieur.
+Le manifeste SHALL déclarer la dépendance `versatile_thermostat`, la dépendance `vtherm_api` en version `0.13.1` ou supérieure, `config_flow` activé, le type d'intégration `service` et la classe IoT `calculated`. Le dépôt SHALL cibler Home Assistant `2026.7.1` ou supérieur et Python `3.13` ou supérieur.
 
 #### Scenario: Installation via HACS
 - **WHEN** Home Assistant installe le plugin
 - **THEN** `versatile_thermostat` est chargé avant lui et `vtherm_api` est fourni en version compatible
 
-## Known Gaps
+### Requirement: Version publiée conforme à la source
 
-- `async_setup` enregistre la factory avant que `versatile_thermostat` ne soit garanti chargé ; l'échec silencieux quand l'API est absente n'est rattrapé que par les appels ultérieurs de `async_setup_entry`.
+La version annoncée par le manifeste SHALL être celle du module d'intégration chargé par Home Assistant, lue à l'exécution, et non une valeur figée dans le code.
+
+#### Scenario: Lecture de la version
+- **WHEN** le plugin publie sa version, par exemple sur sa page de réglages
+- **THEN** la valeur retournée est celle du manifeste de l'intégration chargée

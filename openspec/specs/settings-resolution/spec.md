@@ -90,6 +90,34 @@ La configuration exposée dans les attributs d'état SHALL omettre `activation_t
 - **WHEN** un VTherm configuré publie ses attributs de détection
 - **THEN** `activation_template` n'y figure pas, mais le template lui-même reste actif
 
+### Requirement: Identité d'un thermostat
+
+Le plugin SHALL identifier un thermostat par l'identifiant unique de l'entité `climate` qu'il enregistre, et non par l'identifiant unique de son entrée de configuration, que Versatile Thermostat laisse vide. Cet identifiant d'entité SHALL être égal à l'identifiant de l'entrée de configuration du thermostat.
+
+#### Scenario: Entrée de configuration sans identifiant unique
+- **WHEN** un thermostat possède une entrée de configuration dont l'identifiant unique est vide
+- **THEN** il est malgré tout reconnu comme thermostat, à partir de l'identifiant unique de son entité climate
+
+#### Scenario: Identifiant unique d'entrée renseigné
+- **WHEN** une entrée de configuration de thermostat porte un identifiant unique
+- **THEN** cet identifiant est également accepté comme identité du thermostat
+
+### Requirement: Énumération exhaustive des thermostats
+
+Le plugin SHALL énumérer les thermostats en parcourant les entrées de configuration de Versatile Thermostat et, pour chacune, les entités qu'elle enregistre, en ne retenant que les entités `climate` de la plateforme Versatile Thermostat dotées d'un identifiant unique. Un thermostat déclarant plusieurs entités climate SHALL n'être compté qu'une fois.
+
+#### Scenario: Thermostat désactivé
+- **WHEN** un thermostat est désactivé dans Home Assistant
+- **THEN** il figure dans l'énumération et son capteur est créé, inerte jusqu'à sa réactivation
+
+#### Scenario: Entité non climate de la plateforme
+- **WHEN** l'entrée d'un thermostat enregistre des entités d'un autre domaine ou d'une autre plateforme
+- **THEN** ces entités ne sont pas prises pour des thermostats
+
+#### Scenario: Plusieurs entités climate
+- **WHEN** un même thermostat enregistre plusieurs entités climate
+- **THEN** il n'apparaît qu'une seule fois dans l'énumération
+
 ## Known Gaps
 
 Comportements constatés dans le code au moment de la rétro-ingénierie, non couverts par les exigences ci-dessus :

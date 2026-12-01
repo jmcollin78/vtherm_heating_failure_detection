@@ -38,13 +38,47 @@ Pour une entrée globale, le plugin SHALL créer des capteurs pour tous les ther
 
 Le capteur SHALL être rattaché à l'appareil du thermostat Versatile Thermostat correspondant, retrouvé par l'identifiant unique du thermostat dans le registre d'entités, et SHALL utiliser le nom de l'appareil dans sa dénomination.
 
-#### Scenario: Appareil retrouvé
+Le rattachement SHALL s'effectuer en désignant l'appareil existant par son identifiant de registre d'appareil, et non en décrivant l'appareil du thermostat. Le capteur SHALL laisser `device_info` vide et SHALL ne jamais provoquer la création d'un appareil.
+
+#### Scenario: Appareil retrouvé par l'entité climate
 - **WHEN** l'entité climate du thermostat est présente dans le registre et rattachée à un appareil
 - **THEN** le capteur est rattaché à ce même appareil
 
+#### Scenario: Aucune création d'appareil
+- **WHEN** un capteur est créé pour un thermostat dont l'appareil existe déjà
+- **THEN** aucun appareil n'est créé et l'appareil du thermostat reste unique
+
 #### Scenario: Appareil introuvable
-- **WHEN** le thermostat n'a pas d'entité climate enregistrée
-- **THEN** le capteur est créé sans rattachement d'appareil
+- **WHEN** le thermostat n'a ni entité climate rattachée à un appareil, ni appareil sur son entrée de configuration
+- **THEN** le capteur est créé sans rattachement d'appareil et aucune erreur n'est levée
+
+### Requirement: Repli sur l'entrée de configuration du thermostat
+
+Lorsque l'entité climate du thermostat est enregistrée mais ne porte aucun appareil, le plugin SHALL retrouver l'appareil par l'entrée de configuration du thermostat, et la route par l'entité climate SHALL primer sur ce repli lorsqu'elle aboutit.
+
+#### Scenario: Entité climate sans appareil
+- **WHEN** l'entité climate existe dans le registre sans identifiant d'appareil
+- **THEN** le capteur est rattaché à un appareil de l'entrée de configuration du thermostat
+
+#### Scenario: Les deux routes aboutissent
+- **WHEN** l'entité climate porte un appareil et que l'entrée de configuration du thermostat en porte un autre
+- **THEN** c'est celui de l'entité climate qui est retenu
+
+### Requirement: Nettoyage d'un appareil dupliqué par une version antérieure
+
+Le plugin SHALL supprimer un appareil qu'il possède, portant un identifiant de thermostat et ne détenant aucune entité. Un appareil détenant au moins une entité SHALL être conservé, fût-il un doublon.
+
+#### Scenario: Doublon vide
+- **WHEN** le plugin possède un appareil portant l'identifiant d'un thermostat et qu'aucune entité n'y est rattachée
+- **THEN** cet appareil est supprimé au chargement de l'entrée
+
+#### Scenario: Doublon occupé
+- **WHEN** un tel appareil détient une entité
+- **THEN** il est conservé
+
+#### Scenario: Appareil du thermostat
+- **WHEN** l'appareil appartient à l'entrée de configuration du thermostat et non au plugin
+- **THEN** il n'est jamais candidat à la suppression
 
 ### Requirement: Reprise de l'identifiant legacy orphelin
 
