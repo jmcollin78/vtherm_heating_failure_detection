@@ -135,8 +135,8 @@ async def ensure_global_entry(hass: Any) -> ConfigEntry:
 
 
 def entry_data(entry: ConfigEntry) -> dict[str, Any]:
-    """Return the values an entry holds, options taking precedence over data."""
-    return dict(entry.options or entry.data)
+    """Merge declared values so options cannot hide a target stored in data."""
+    return {**entry.data, **entry.options}
 
 
 def _find_entries(
@@ -321,9 +321,8 @@ def build_entry_data(values: dict[str, Any], vtherm_uid: str | None) -> dict[str
 def apply_values(hass: Any, entry: ConfigEntry, changes: dict[str, Any]) -> None:
     """Write a validated batch into an entry's data.
 
-    The write goes into ``data`` and clears ``options``, which keeps the
-    ``options or data`` read the detection performs coherent: leaving a stale
-    ``options`` mapping would hide the new values.
+    The write goes into ``data`` and clears ``options`` so stale option values
+    cannot override the new values.
     """
     new_data = {**entry.data, **changes}
     hass.config_entries.async_update_entry(entry, data=new_data, options={})

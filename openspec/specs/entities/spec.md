@@ -96,9 +96,13 @@ Lorsqu'un capteur historique du domaine `versatile_thermostat`, rattaché au mê
 
 Lorsque le capteur existe déjà dans le registre, le plugin SHALL le rattacher à l'entrée de configuration courante, mettre à jour son appareil s'il diffère, et renommer son `entity_id` vers l'identifiant legacy repris lorsqu'il en existe un.
 
+#### Scenario: Redémarrage ou rechargement
+- **WHEN** la plateforme est chargée et qu'un capteur couvert est déjà inscrit au registre
+- **THEN** une nouvelle instance publie l'état du capteur ; hors reprise de l'identifiant legacy, son `entity_id` est conservé
+
 #### Scenario: Changement d'entrée de rattachement
 - **WHEN** un capteur existant est désormais géré par une autre entrée de configuration
-- **THEN** son entrée de configuration est mise à jour vers la nouvelle entrée
+- **THEN** la nouvelle entrée publie seule le capteur sous la même identité de registre, y compris au retour à l'entrée globale après suppression de la surcharge
 
 ### Requirement: Rafraîchissement sur mise à jour du gestionnaire
 
