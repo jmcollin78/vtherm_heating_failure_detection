@@ -2,7 +2,7 @@
 
 [Lire cette documentation en français](README-fr.md)
 
-Home Assistant plugin for heating and cooling failure detection with [Versatile Thermostat](https://github.com/jmcollin/versatile_thermostat).
+Home Assistant plugin for heating and cooling failure detection with [Versatile Thermostat](https://github.com/jmcollin78/versatile_thermostat).
 
 It monitors how temperature responds to commands from the thermostat's proportional algorithm. When an abnormal condition persists, it publishes a Versatile Thermostat-compatible event and exposes a binary sensor for automations.
 
@@ -20,7 +20,7 @@ Power thresholds are fractions between `0` and `1`: `0.80` means `80%` and `1.0`
 
 ## Prerequisites
 
-- Home Assistant with [Versatile Thermostat](https://github.com/jmcollin/versatile_thermostat) installed and configured.
+- Home Assistant with [Versatile Thermostat](https://github.com/jmcollin78/versatile_thermostat) installed and configured.
 - A VTherm using a proportional algorithm.
 - `vtherm_api` version `0.13.1` or later.
 - Optional: [Versatile Thermostat Dashboard](https://github.com/bontiv/vtherm_dashboard) to get the card in the dashboard. Detection works without it.

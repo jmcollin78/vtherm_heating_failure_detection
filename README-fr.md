@@ -2,7 +2,7 @@
 
 [Read this documentation in English](README.md)
 
-Plugin Home Assistant de détection de panne de chauffage et de refroidissement pour [Versatile Thermostat](https://github.com/jmcollin/versatile_thermostat).
+Plugin Home Assistant de détection de panne de chauffage et de refroidissement pour [Versatile Thermostat](https://github.com/jmcollin78/versatile_thermostat).
 
 Il surveille la réponse de la température aux ordres produits par l'algorithme proportionnel du thermostat. En cas d'anomalie durable, il publie un événement compatible avec Versatile Thermostat et expose un capteur binaire utilisable dans les automatisations.
 
@@ -20,7 +20,7 @@ Les seuils de puissance sont des fractions entre `0` et `1` : `0.80` correspond 
 
 ## Prérequis
 
-- Home Assistant avec [Versatile Thermostat](https://github.com/jmcollin/versatile_thermostat) installé et configuré.
+- Home Assistant avec [Versatile Thermostat](https://github.com/jmcollin78/versatile_thermostat) installé et configuré.
 - Un VTherm utilisant un algorithme proportionnel.
 - `vtherm_api` version `0.13.1` ou supérieure.
 - Facultatif : [Versatile Thermostat Dashboard](https://github.com/bontiv/vtherm_dashboard) pour disposer de la carte dans le tableau de bord. La détection fonctionne sans lui.
