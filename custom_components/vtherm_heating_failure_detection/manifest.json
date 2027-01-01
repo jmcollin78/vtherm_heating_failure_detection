@@ -8,10 +8,10 @@
     "dependencies": [
         "versatile_thermostat"
     ],
-    "documentation": "https://github.com/jmcollin/vtherm_heating_failure_detection",
+    "documentation": "https://github.com/jmcollin78/vtherm_heating_failure_detection",
     "integration_type": "service",
     "iot_class": "calculated",
-    "issue_tracker": "https://github.com/jmcollin/vtherm_heating_failure_detection/issues",
+    "issue_tracker": "https://github.com/jmcollin78/vtherm_heating_failure_detection/issues",
     "requirements": [
         "vtherm_api>=0.13.1"
     ],
