@@ -1,109 +1,113 @@
-# `vtherm_heating_failure_detection` — module du dashboard VTherm
+# `vtherm_heating_failure_detection` — VTherm Dashboard plugin
 
-Ce paquet contient les sources du module JavaScript que l'intégration déclare au
-tableau de bord [Versatile Thermostat Dashboard](https://github.com/bontiv/vtherm_dashboard).
-Il fournit trois contributions : un widget par thermostat, une page de
-configuration par thermostat, et une page de configuration générale.
+This package contains the JavaScript module that the integration registers with
+the [Versatile Thermostat Dashboard](https://github.com/bontiv/vtherm_dashboard).
+It provides three contributions: a widget for each thermostat, a per-thermostat
+configuration page, and a general configuration page.
 
-La compatibilité déclarée est `DASHBOARD_VERSION = ">=0.2.0-0,<1.0"` (dans
-`custom_components/vtherm_heating_failure_detection/const.py`). Une montée de ce
-domaine doit être accompagnée d'une vérification des contrats du SDK et d'un
-rebuild du bundle.
+The plugin declares `DASHBOARD_VERSION = ">=0.5.2-0,<0.6.0"` in
+`custom_components/vtherm_heating_failure_detection/const.py`, aligned with the
+SDK version range. The dashboard plugin UI requires dashboard 0.5.2 or later;
+the dashboard 0.5.x line supports Versatile Thermostat 13 and later. Dashboard
+0.4.x is required to keep editing configurations for VTherm 10.x–12.x, but this
+plugin's dashboard UI is not loaded there. Failure detection itself does not
+require the dashboard. A dashboard SDK update must be accompanied by a contract
+check and a bundle rebuild.
 
-L'artefact publié — `custom_components/vtherm_heating_failure_detection/www/vtherm-heating-failure-detection.js` —
-est **committé**. Aucune CI du dépôt n'installe Node : HACS installe le contenu
-du composant tel quel, et la release archive le répertoire entier. Un bundle
-absent ou périmé se publierait donc sans être détecté.
+The published artifact,
+`custom_components/vtherm_heating_failure_detection/www/vtherm-heating-failure-detection.js`,
+is committed. The repository has no CI job that installs Node: HACS installs the
+component as-is, and the release archives the whole directory. A missing or
+stale bundle would therefore go unnoticed in a release.
 
-## Construire
+## Build
 
-Node 20.19 ou plus récent est requis.
+Node 22.12+, 24.x, or 26+ is required by the frontend development toolchain.
 
 ```bash
 npm install
 npm run typecheck    # tsc --noEmit
 npm run test         # vitest run, happy-dom, test/**/*.test.ts
-npm run build        # écrit ../custom_components/vtherm_heating_failure_detection/www/
+npm run build        # writes ../custom_components/vtherm_heating_failure_detection/www/
 ```
 
-`npm run build` vide `www/` (`emptyOutDir: true`) puis écrit un unique module ES
-`vtherm-heating-failure-detection.js`. **Après chaque build, committer le fichier
-produit** avec les sources qui l'ont engendré, dans le même commit : un bundle
-sans sa source, ou une source sans son bundle, fait diverger le code publié du
-code relu.
+`npm run build` empties `www/` (`emptyOutDir: true`) and writes a single ES
+module, `vtherm-heating-failure-detection.js`. **Commit the generated file after
+every build** together with the sources that produced it. A bundle without its
+source, or source without its bundle, makes the released code differ from the
+reviewed code.
 
-Après une installation ou une mise à jour, un rechargement forcé du navigateur
-(`Ctrl+Shift+R`) est nécessaire, car le module est importé par une URL versionnée
-(`?v=<version du manifeste>`).
+After an install or update, force a browser refresh (`Ctrl+Shift+R`): the
+dashboard imports the module from a versioned URL
+(`?v=<manifest version>`).
 
-## Règle du SDK embarqué
+## Bundled SDK
 
-La page du dashboard ne publie **aucune import map**. Un spécificateur nu
-`@vtherm/dashboard-sdk` ne peut donc pas être résolu par le navigateur et le
-module échouerait à s'importer. Le SDK est donc **inclus dans le bundle**, jamais
-déclaré externe.
+The dashboard page has no import map. A bare `@vtherm/dashboard-sdk` specifier
+cannot be resolved by the browser, so the module would fail to import. The SDK
+is bundled and must not be externalized.
 
-Le SDK est sans état côté page : il lit le registre que le dashboard dépose sur
-`globalThis.VThermUiPluginRegistry` au moment de l'enregistrement. Plusieurs
-bundles contenant chacun une copie du SDK restent donc compatibles.
+The SDK is stateless in the page: when registering, it reads the registry that
+the dashboard places on `globalThis.VThermUiPluginRegistry`. Bundles that each
+contain a copy of the SDK remain compatible.
 
-Conséquence : une montée de version du SDK exige un rebuild.
+Therefore, every SDK version update requires a bundle rebuild.
 
-## Vérifier le bundle committé
+## Verify the committed bundle
 
-Aucune CI de ce dépôt ne compile le frontend : le contrôle est donc manuel, et il
-se fait avant chaque livraison. Comparer le fichier committé à une compilation
-locale :
+No CI job in this repository compiles the frontend. The committed bundle must
+be checked manually before each release by comparing it with a local build:
 
 ```bash
 npm run build
 git diff --exit-code ../custom_components/vtherm_heating_failure_detection/www
 ```
 
-Un `git diff` vide prouve que le bundle publié correspond aux sources ; un diff
-non vide signale un oubli de rebuild.
+An empty diff proves that the released bundle matches the sources; a non-empty
+diff means the bundle needs to be rebuilt and committed.
 
-Le bundle ne doit contenir **aucun import nu non résolu**. Après un build :
+The bundle must contain **no unresolved bare imports**. After building:
 
 ```bash
 grep -nE '^import .* from "[^./]' \
   ../custom_components/vtherm_heating_failure_detection/www/vtherm-heating-failure-detection.js
 ```
 
-La commande ne doit rien afficher. Un import restant désigne une dépendance
-externalisée par erreur, que le navigateur ne saurait pas résoudre puisque la
-page du dashboard ne publie aucune import map.
+The command should print nothing. Any remaining import refers to a dependency
+that was externalized by mistake; the dashboard page has no import map to
+resolve it.
 
-## Registre npm
+## npm registry
 
-Le registre npm configuré sur certaines machines de développement peut être un
-miroir d'entreprise qui ne publie pas `@vtherm/dashboard-sdk`. Dans ce cas :
+The npm registry configured on some development machines may be a company
+mirror that does not publish `@vtherm/dashboard-sdk`. In that case, use:
 
 ```bash
 npm install --registry=https://registry.npmjs.org/
 ```
 
-## Organisation des sources
+## Source layout
 
-| Fichier               | Rôle                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `src/main.ts`         | Déclaration du plugin : garde de double définition, `ensureHaControls()`, contributions. |
-| `src/entities.ts`     | Visibilité du widget et lecture des états de panne sur le climate du thermostat.         |
-| `src/config-api.ts`   | Les trois commandes WebSocket et l'extraction du code de refus.                          |
-| `src/keys.ts`         | Groupes de champs, libellés et critères d'inactivité d'un champ.                         |
-| `src/fields.ts`       | Conversion des types de champ de l'intégration en sélecteurs du SDK.                     |
-| `src/config-card.ts`  | La carte de configuration, partagée par les deux points d'entrée.                        |
-| `src/widget.ts`       | Le widget de thermostat.                                                                 |
-| `src/base.ts`         | La classe de base des éléments : `hass`, langue, rendu.                                  |
-| `src/translations.ts` | Les cinq catalogues et le repli sur l'anglais.                                           |
+| File | Purpose |
+| --- | --- |
+| `src/main.ts` | Plugin declaration, duplicate-definition guard, `ensureHaControls()`, and contributions. |
+| `src/entities.ts` | Widget visibility and reading failure states from the thermostat climate entity. |
+| `src/config-api.ts` | The three WebSocket commands and extraction of refusal codes. |
+| `src/keys.ts` | Field groups, labels, and field inactivity criteria. |
+| `src/fields.ts` | Conversion of integration field types into SDK selectors. |
+| `src/config-card.ts` | Configuration card shared by both entry points. |
+| `src/widget.ts` | Thermostat widget. |
+| `src/base.ts` | Base element class: `hass`, language, and rendering. |
+| `src/translations.ts` | Five catalogs and fallback to English. |
 
 ## Tests
 
-Les tests utilisent les doubles fournis par `@vtherm/dashboard-sdk/testing` :
-`createFakeHass`, `createFakeHost`, `defineHaControlMocks`. Aucun navigateur réel
-n'est lancé ; `happy-dom` suffit aux éléments Lit.
+Tests use the doubles provided by `@vtherm/dashboard-sdk/testing`:
+`createFakeHass`, `createFakeHost`, and `defineHaControlMocks`. No real browser
+is launched; `happy-dom` is sufficient for Lit elements.
 
-`test/translations.test.ts` lit en plus `../custom_components/vtherm_heating_failure_detection/translations/en.json`
-et compare les codes de refus déclarés par l'intégration à ceux que le frontend
-sait traduire. Un code ajouté côté Python sans texte côté TypeScript fait échouer
-ce test.
+`test/translations.test.ts` also reads
+`../custom_components/vtherm_heating_failure_detection/translations/en.json`
+and compares the refusal codes declared by the integration with those the
+frontend knows how to translate. A code added in Python without corresponding
+TypeScript text causes this test to fail.

@@ -16,71 +16,119 @@ Le plugin SHALL reconnaître exactement six clés de configuration : `enabled` (
 
 ### Requirement: Valeurs par défaut
 
-Une configuration résolue SHALL recevoir les valeurs par défaut suivantes, avant application de toute autre source : `enabled` vrai, `heating_percent_threshold` `0.9`, `cooling_percent_threshold` `0.0`, `temperature_delta` `0.5`, `delay_minutes` `15`. `activation_template` SHALL rester absent, ce qui équivaut à « pas de restriction par template ».
+Une configuration résolue SHALL recevoir les valeurs par défaut suivantes quand aucune entrée ne fournit de valeur : `enabled` vrai, `heating_percent_threshold` `0.9`, `cooling_percent_threshold` `0.0`, `temperature_delta` `0.5`, `delay_minutes` `15`. `activation_template` SHALL rester absent, ce qui équivaut à « pas de restriction par template ».
 
 #### Scenario: Aucune source ne définit une clé
-- **WHEN** ni la configuration globale, ni la surcharge, ni les réglages hérités ne définissent `temperature_delta`
+- **WHEN** ni l'entrée dédiée, ni l'entrée globale ne définissent `temperature_delta`
 - **THEN** la configuration résolue vaut `0.5` pour `temperature_delta`
 
-### Requirement: Précédence des sources
+#### Scenario: Entrée dédiée partielle après migration
+- **WHEN** une entrée dédiée créée sous l'ancien modèle n'a jamais défini `temperature_delta` et que la migration l'a écrite en entier
+- **THEN** `temperature_delta` vaut la valeur effective qu'elle produisait, et non le défaut du schéma
 
-La configuration effective SHALL être calculée dans cet ordre de priorité croissante : valeurs par défaut, réglages hérités de Versatile Thermostat, configuration globale, surcharge ciblée. Une valeur de surcharge ciblée SHALL toujours l'emporter sur la valeur globale correspondante, y compris lorsque la valeur ciblée est égale à la valeur par défaut.
+### Requirement: Source unique des valeurs par défaut
 
-#### Scenario: Surcharge partielle
-- **WHEN** la configuration globale définit `delay_minutes` à `20` et la surcharge d'un thermostat définit seulement `temperature_delta` à `1.0`
-- **THEN** ce thermostat utilise `temperature_delta` `1.0` et `delay_minutes` `20`
+Les valeurs par défaut d'une configuration résolue SHALL provenir exclusivement des constantes du module de constantes du plugin. Aucune valeur par défaut SHALL être codée en dur ailleurs.
 
-#### Scenario: Surcharge identique au global
-- **WHEN** la surcharge d'un thermostat définit `delay_minutes` à `20` et la configuration globale aussi
-- **THEN** le thermostat utilise `20`, la valeur de la surcharge n'étant pas écartée pour cause d'égalité
+#### Scenario: Valeurs avant toute configuration
+- **WHEN** un gestionnaire est instancié mais qu'aucune de ses valeurs n'a encore été chargée
+- **THEN** ses valeurs internes correspondent aux constantes du module, soit `0.9`, `0.0`, `15` et `0.5`
 
-### Requirement: Réglages hérités de Versatile Thermostat
+#### Scenario: Valeurs après chargement de la configuration
+- **WHEN** un gestionnaire charge une configuration où aucune source ne définit les réglages
+- **THEN** il utilise `heating_percent_threshold` `0.9`, `cooling_percent_threshold` `0.0`, `delay_minutes` `15` et `temperature_delta` `0.5`
 
-Quand un VTherm expose la valeur legacy `use_heating_failure_detection_feature` à vrai, le plugin SHALL convertir ses réglages historiques vers les clés du plugin. Quand cette valeur legacy est fausse ou absente, aucune valeur SHALL être convertie.
+### Requirement: Cohérence documentaire des valeurs par défaut
 
-#### Scenario: Activation legacy
-- **WHEN** un VTherm a `use_heating_failure_detection_feature` à vrai et `heating_failure_threshold` à `0.95`
-- **THEN** `heating_percent_threshold` vaut `0.95` dans la configuration résolue
+La documentation utilisateur SHALL annoncer exactement les valeurs par défaut appliquées par le code.
 
-#### Scenario: Legacy désactivé
-- **WHEN** un VTherm a `use_heating_failure_detection_feature` à faux ou absent et des seuils historiques renseignés
-- **THEN** aucune valeur héritée n'entre dans la configuration résolue
-
-### Requirement: Correspondance des clés héritées
-
-La conversion SHALL appliquer les correspondances suivantes : `heating_failure_threshold` vers `heating_percent_threshold`, `cooling_failure_threshold` vers `cooling_percent_threshold`, `heating_failure_detection_delay` vers `delay_minutes`, `temperature_change_tolerance` vers `temperature_delta` et `failure_detection_enable_template` vers `activation_template`.
-
-#### Scenario: Clé héritée convertie
-- **WHEN** `temperature_change_tolerance` vaut `0.3` dans les réglages historiques d'un VTherm activé
-- **THEN** `temperature_delta` vaut `0.3`
-
-### Requirement: Conversion limitée aux clés héritées présentes
-
-Seules les clés héritées réellement présentes dans la configuration du VTherm SHALL être converties. Une clé absente SHALL laisser la valeur par défaut du plugin intacte.
-
-#### Scenario: Clé héritée absente
-- **WHEN** `use_heating_failure_detection_feature` vaut vrai et que `temperature_change_tolerance` n'est pas défini
-- **THEN** `temperature_delta` conserve la valeur par défaut du plugin
+#### Scenario: Tableau des options
+- **WHEN** l'utilisateur consulte le tableau des options de configuration dans `README.md` ou `README-fr.md`
+- **THEN** les valeurs annoncées sont `0.9`, `0.0`, `15` et `0.5`
 
 ### Requirement: Absence de configuration effective
 
-Aucune configuration effective SHALL être résolue pour un VTherm qui n'est couvert ni par une entrée globale, ni par une surcharge ciblée, ni par des valeurs héritées activées. Dans ce cas le plugin SHALL ne créer aucun gestionnaire pour ce VTherm, et un gestionnaire existant SHALL se désactiver et retirer son état publié.
+Aucune configuration effective SHALL être résolue pour un VTherm qui n'est couvert ni par une entrée globale ni par une entrée dédiée. Dans ce cas le plugin SHALL ne créer aucun gestionnaire pour ce VTherm, et un gestionnaire existant SHALL se désactiver et retirer son état publié.
 
 #### Scenario: Aucune entrée de plugin
-- **WHEN** l'intégration est chargée sans entrée globale ni surcharge et qu'un VTherm n'a pas de valeur historique activée
+- **WHEN** l'intégration est chargée sans entrée globale ni entrée dédiée et qu'aucune migration n'a créé d'entrée
 - **THEN** aucune configuration effective n'est calculée pour ce VTherm et aucun gestionnaire ne lui est associé
 
 #### Scenario: Désactivation après retrait de la configuration
 - **WHEN** la dernière entrée couvrant un VTherm est supprimée
 - **THEN** son gestionnaire passe à l'état « non configuré » et cesse d'être référencé
 
-### Requirement: Retrait de la surcharge devenue identique au global
+### Requirement: Sélection exclusive de la source des valeurs
 
-Une surcharge ne SHALL conserver que les valeurs explicitement différentes de la configuration globale au moment de son enregistrement. Une valeur égale au global SHALL être retirée de la surcharge.
+La configuration effective d'un VTherm SHALL provenir d'une seule source : son entrée dédiée lorsqu'elle existe, sinon l'entrée globale. La source retenue SHALL fournir toutes les clés reconnues ; les valeurs d'une autre source SHALL ne jamais compléter celles de la source retenue, sauf pour les clés que la source retenue n'a jamais définies et que la migration a comblées.
 
-#### Scenario: Surcharge sans différence
-- **WHEN** l'utilisateur enregistre une surcharge où toutes les valeurs sont égales au global
-- **THEN** la surcharge enregistrée ne contient que l'identifiant du thermostat ciblé
+#### Scenario: Entrée dédiée prioritaire
+- **WHEN** l'entrée globale définit `delay_minutes` à `20` et que l'entrée dédiée d'un VTherm définit `delay_minutes` à `15` et `temperature_delta` à `1.0`
+- **THEN** ce VTherm utilise `15` et `1.0`, et ignore l'entrée globale dans son intégralité
+
+#### Scenario: Aucune entrée dédiée
+- **WHEN** l'entrée globale définit `delay_minutes` à `20` et `temperature_delta` à `0.8` et qu'aucune entrée dédiée n'existe pour un VTherm
+- **THEN** ce VTherm utilise `20` et `0.8`
+
+#### Scenario: Entrée dédiée complète avec valeur égale à la globale
+- **WHEN** une entrée dédiée définit `delay_minutes` à `20`, valeur identique à celle de l'entrée globale
+- **THEN** la valeur `20` est conservée et utilisée telle quelle
+
+### Requirement: Provenance de la configuration résolue
+
+La résolution SHALL exposer, avec les valeurs effectives, la portée qui les détient et l'identifiant de l'entrée qui les détient. La portée SHALL valoir « dédiée » quand une entrée dédiée fournit les valeurs, et « globale » dans les autres cas.
+
+#### Scenario: Portée dédiée
+- **WHEN** un VTherm possède une entrée dédiée
+- **THEN** la résolution indique la portée « dédiée » et l'identifiant de cette entrée
+
+#### Scenario: Portée globale sans entrée globale
+- **WHEN** aucune entrée du plugin n'existe
+- **THEN** la résolution indique la portée « globale », les valeurs par défaut, et aucune entrée détenante
+
+### Requirement: Table de champs comme source unique des bornes
+
+Les bornes, le pas et les valeurs admises de chaque réglage SHALL être décrits par une table unique, consommée à la fois par le formulaire d'options et par la validation des écritures. Une valeur acceptée par un formulaire SHALL être acceptée par une écriture, et réciproquement.
+
+#### Scenario: Valeur acceptée par les deux chemins
+- **WHEN** `heating_percent_threshold` vaut `0.95` et respecte les bornes de la table
+- **THEN** la valeur est acceptée par le formulaire d'options et par une écriture du dashboard
+
+#### Scenario: Valeur hors bornes refusée par les deux chemins
+- **WHEN** `heating_percent_threshold` vaut `1.5`
+- **THEN** la valeur est refusée par le formulaire d'options et par une écriture du dashboard
+
+### Requirement: Migration des entrées dédiées partielles
+
+Au chargement, une entrée dédiée qui ne définit pas toutes les clés reconnues SHALL être complétée une fois avec les valeurs effectives que l'ancien modèle produisait pour son VTherm, puis écrite en entier. La migration SHALL être idempotente : une entrée déjà complète n'est pas modifiée, et une seconde exécution ne change aucune valeur.
+
+#### Scenario: Entrée dédiée partielle
+- **WHEN** une entrée dédiée ne définit que `temperature_delta` à `1.0` alors que l'ancien modèle lui faisait hériter `delay_minutes` `20` de l'entrée globale
+- **THEN** l'entrée dédiée est écrite avec `temperature_delta` `1.0`, `delay_minutes` `20` et toutes les autres clés à leur valeur effective d'alors
+
+#### Scenario: Entrée dédiée déjà complète
+- **WHEN** une entrée dédiée définit déjà toutes les clés reconnues
+- **THEN** la migration ne la modifie pas
+
+#### Scenario: Migration rejouée
+- **WHEN** la migration est exécutée une seconde fois après avoir complété une entrée
+- **THEN** aucune valeur de cette entrée ne change
+
+#### Scenario: Comportement préservé après migration
+- **WHEN** un VTherm était couvert par une entrée dédiée partielle et que la migration l'a complétée
+- **THEN** ses valeurs effectives après migration sont identiques à celles d'avant migration
+
+### Requirement: Création de l'entrée globale à l'instanciation
+
+Le plugin SHALL créer l'entrée globale lors de sa première instanciation, si elle n'existe pas. L'absence d'entrée globale SHALL empêcher la création d'une entrée dédiée.
+
+#### Scenario: Première instanciation
+- **WHEN** le plugin est ajouté alors qu'aucune entrée n'existe
+- **THEN** l'entrée globale est créée et couvre les thermostats qui n'ont pas d'entrée dédiée
+
+#### Scenario: Instanciation suivante
+- **WHEN** le plugin est ajouté alors que l'entrée globale existe déjà
+- **THEN** aucune seconde entrée globale n'est créée
 
 ### Requirement: Configuration publiée sans template
 
@@ -117,9 +165,3 @@ Le plugin SHALL énumérer les thermostats en parcourant les entrées de configu
 #### Scenario: Plusieurs entités climate
 - **WHEN** un même thermostat enregistre plusieurs entités climate
 - **THEN** il n'apparaît qu'une seule fois dans l'énumération
-
-## Known Gaps
-
-Comportements constatés dans le code au moment de la rétro-ingénierie, non couverts par les exigences ci-dessus :
-
-- La conversion des clés héritées lit `entry_infos` fourni par Versatile Thermostat et non les options propres du plugin ; l'origine exacte de cette structure n'est pas vérifiée par un test.
