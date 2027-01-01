@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from homeassistant.components.binary_sensor import (
     DOMAIN as BINARY_SENSOR_DOMAIN,
     BinarySensorDeviceClass,
@@ -13,11 +11,12 @@ from homeassistant.components.climate import DOMAIN as CLIMATE_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from vtherm_api.log_collector import get_vtherm_logger
 
-from .config_store import thermostat_entry, thermostat_unique_ids
+from .config_store import entry_data, thermostat_entry, thermostat_unique_ids
 from .const import CONF_VTHERM_UNIQUE_ID, DOMAIN, SIGNAL_MANAGER_UPDATED
 
 _LOGGER = get_vtherm_logger(__name__)
@@ -25,15 +24,19 @@ _LOGGER = get_vtherm_logger(__name__)
 VT_DOMAIN = "versatile_thermostat"
 
 
-def _entry_values(entry: ConfigEntry) -> dict[str, Any]:
-    """Return the values an entry declares, options taking precedence over data.
+def _sensor_unique_id(thermostat_unique_id: str) -> str:
+    return f"{thermostat_unique_id}_heating_failure_state"
 
-    The write paths store the settings in ``data`` and clear ``options``, but an
-    entry written by Home Assistant's own flow may keep the target in either
-    mapping. Merging the two covers both shapes, where reading ``options or
-    data`` alone would report a covered thermostat as an uncovered one.
-    """
-    return {**entry.data, **(entry.options or {})}
+
+def async_sensor_registry_entry(
+    hass: HomeAssistant, thermostat_unique_id: str
+) -> er.RegistryEntry | None:
+    """Find this plugin's sensor, independently of its current owner."""
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(
+        BINARY_SENSOR_DOMAIN, DOMAIN, _sensor_unique_id(thermostat_unique_id)
+    )
+    return registry.async_get(entity_id) if entity_id is not None else None
 
 
 def _covered_thermostats(hass: HomeAssistant) -> set[str]:
@@ -41,7 +44,7 @@ def _covered_thermostats(hass: HomeAssistant) -> set[str]:
     return {
         target
         for target in (
-            _entry_values(plugin_entry).get(CONF_VTHERM_UNIQUE_ID)
+            entry_data(plugin_entry).get(CONF_VTHERM_UNIQUE_ID)
             for plugin_entry in hass.config_entries.async_entries(DOMAIN)
         )
         if target
@@ -138,7 +141,7 @@ def _async_take_legacy_entity_id(
     Entity registry identity includes the integration platform, so Home Assistant
     cannot transfer a registry entry from the core domain to this plugin. When
     the legacy sensor has already been unloaded, remove only its stale registry
-    entry and reuse its entity ID as the suggested ID of the plugin entity.
+    entry and return its entity ID for the plugin to reuse.
     """
     registry = er.async_get(hass)
     device_id = _async_vtherm_device_id(hass, thermostat_unique_id)
@@ -160,10 +163,10 @@ def _async_take_legacy_entity_id(
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Create sensors for targeted entries or every VTherm using global defaults."""
-    target = _entry_values(entry).get(CONF_VTHERM_UNIQUE_ID)
+    target = entry_data(entry).get(CONF_VTHERM_UNIQUE_ID)
     if target:
         unique_ids = [target]
     else:
@@ -184,45 +187,39 @@ async def async_setup_entry(
     registry = er.async_get(hass)
     entities = []
     for unique_id in unique_ids:
-        sensor_unique_id = f"{unique_id}_heating_failure_state"
-        device_id = _async_vtherm_device_id(hass, unique_id)
         device = _async_vtherm_device(hass, unique_id)
         legacy_entity_id = _async_take_legacy_entity_id(hass, unique_id)
-        existing_entity_id = registry.async_get_entity_id(
-            BINARY_SENSOR_DOMAIN, DOMAIN, sensor_unique_id
-        )
-        if existing_entity_id:
-            # An entity already in the registry is not added again: Home
-            # Assistant would only re-read the existing entry, so a missing
-            # device link would stay missing. The link is repaired here.
+        existing = async_sensor_registry_entry(hass, unique_id)
+        if existing is not None:
+            # Repair the registry metadata in place. This does not publish an
+            # entity: HA still needs a fresh instance on every platform setup.
             update_kwargs = {"config_entry_id": entry.entry_id}
-            if legacy_entity_id and existing_entity_id != legacy_entity_id:
+            if legacy_entity_id and existing.entity_id != legacy_entity_id:
                 update_kwargs["new_entity_id"] = legacy_entity_id
-            if device_id is not None:
-                update_kwargs["device_id"] = device_id
-            registry.async_update_entity(existing_entity_id, **update_kwargs)
-            _LOGGER.debug(
-                "%s - repaired existing sensor %s (device %s)",
+            if device is not None:
+                update_kwargs["device_id"] = device.id
+            elif existing.device_id is not None:
+                device = dr.async_get(hass).async_get(existing.device_id)
+            registry.async_update_entity(existing.entity_id, **update_kwargs)
+        elif legacy_entity_id is not None:
+            # An entity's suggested_object_id is a base that HA can prefix
+            # with the device name. Reserve the full legacy ID in the registry.
+            registry.async_get_or_create(
+                BINARY_SENSOR_DOMAIN,
                 DOMAIN,
-                existing_entity_id,
-                device_id,
+                _sensor_unique_id(unique_id),
+                config_entry=entry,
+                device_id=device.id if device is not None else None,
+                suggested_object_id=legacy_entity_id.removeprefix(f"{BINARY_SENSOR_DOMAIN}."),
             )
-            continue
-        if device_id is None:
+        if device is None:
             _LOGGER.debug(
                 "%s - no climate entity is registered for %s, creating its sensor "
                 "without a device link",
                 DOMAIN,
                 unique_id,
             )
-        entities.append(
-            HeatingFailureBinarySensor(
-                hass,
-                unique_id,
-                legacy_entity_id,
-                device,
-            )
-        )
+        entities.append(HeatingFailureBinarySensor(hass, unique_id, device))
     if entities:
         async_add_entities(entities)
     _async_remove_orphan_devices(hass, entry)
@@ -238,28 +235,17 @@ class HeatingFailureBinarySensor(BinarySensorEntity):
         self,
         hass: HomeAssistant,
         thermostat_unique_id: str,
-        legacy_entity_id: str | None = None,
         device: dr.DeviceEntry | None = None,
     ) -> None:
         self._hass = hass
         self._thermostat_unique_id = thermostat_unique_id
-        self._attr_unique_id = f"{thermostat_unique_id}_heating_failure_state"
+        self._attr_unique_id = _sensor_unique_id(thermostat_unique_id)
         self._attr_translation_key = "heating_failure_state"
         self._attr_has_entity_name = True
         # Joining the thermostat's own device, which another integration owns,
         # is done with ``device_entry``. A ``device_info`` would be resolved
         # against this plugin's config entry and create a separate device.
         self.device_entry = device
-        self._legacy_object_id = (
-            legacy_entity_id.removeprefix(f"{BINARY_SENSOR_DOMAIN}.")
-            if legacy_entity_id is not None
-            else None
-        )
-
-    @property
-    def suggested_object_id(self) -> str | None:
-        """Reuse the historical object ID when the legacy registry entry was stale."""
-        return self._legacy_object_id or super().suggested_object_id
 
     @property
     def is_on(self) -> bool:

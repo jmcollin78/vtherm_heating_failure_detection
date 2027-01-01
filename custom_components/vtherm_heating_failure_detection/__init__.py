@@ -6,16 +6,20 @@ import asyncio
 from typing import Any
 
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 from vtherm_api import VThermAPI
 from vtherm_api.log_collector import get_vtherm_logger
 
+from .binary_sensor import async_sensor_registry_entry
 from .config_store import (
     async_migrate_dedicated_entries,
     ensure_global_entry,
     entry_data,
+    get_global_entry,
     is_global_entry,
     read_legacy_values,
     thermostat_entry,
@@ -212,6 +216,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass, lambda vtherm_uid: read_legacy_values(hass, vtherm_uid)
     )
 
+    target = entry_data(entry).get(CONF_VTHERM_UNIQUE_ID)
+    if target:
+        global_entry = get_global_entry(hass)
+        if global_entry is not None and global_entry.state is ConfigEntryState.LOADED:
+            sensor = async_sensor_registry_entry(hass, target)
+            # The live instance still belongs to the global platform. Unload it
+            # before publishing this entry's instance; changing the registry
+            # owner alone does not move a live entity to another platform.
+            if (
+                sensor is not None
+                and sensor.config_entry_id == global_entry.entry_id
+                and not await hass.config_entries.async_reload(global_entry.entry_id)
+            ):
+                raise ConfigEntryNotReady("Could not reload global sensor coverage")
+
     register_factory(hass, HeatingFailureManagerFactory(hass))
     async_register_commands(hass)
     await _async_register_ui_plugin(hass)
@@ -243,6 +262,26 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.data.pop(DOMAIN, None)
     await _reload_thermostats(hass, entry)
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Return a removed dedicated entry's sensor to the global entry."""
+    target = entry_data(entry).get(CONF_VTHERM_UNIQUE_ID)
+    if not target:
+        return
+    global_entry = get_global_entry(hass)
+    if global_entry is None:
+        return
+
+    # HA calls this after unloading/removing the config entry, but before it
+    # clears the registry rows still owned by that entry.
+    sensor = async_sensor_registry_entry(hass, target)
+    if sensor is not None and sensor.config_entry_id == entry.entry_id:
+        er.async_get(hass).async_update_entity(
+            sensor.entity_id, config_entry_id=global_entry.entry_id
+        )
+    if global_entry.state is ConfigEntryState.LOADED:
+        hass.config_entries.async_schedule_reload(global_entry.entry_id)
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:

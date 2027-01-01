@@ -283,7 +283,8 @@ def test_an_existing_sensor_gets_its_device_link_repaired(
 
     created = _setup(hass, global_entry)
 
-    assert created == []
+    assert [entity.unique_id for entity in created] == ["vt-living_heating_failure_state"]
+    assert created[0].device_entry.id == "dev-vt-living"
     assert registries.entities.updates == [
         (
             "binary_sensor.living_heating_failure",
