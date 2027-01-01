@@ -154,7 +154,7 @@ DASHBOARD_DOMAIN = "vtherm_dashboard"
 
 #: Versions of the dashboard this plugin supports. The lower bound carries the
 #: ``-0`` pre-release marker so that a beta of the same version is accepted.
-DASHBOARD_VERSION = ">=0.2.0-0,<1.0"
+DASHBOARD_VERSION = ">=0.5.2-0,<0.6.0"
 
 #: URL under which the built UI module is served.
 STATIC_URL = f"/{DOMAIN}_static"

@@ -16,15 +16,15 @@ Le manifeste SHALL déclarer la dépendance `versatile_thermostat`, la dépendan
 
 ### Requirement: Version du manifeste
 
-Le manifeste SHALL déclarer la version `1.0.0`, alignée sur la version du projet. Cette version SHALL être la source de vérité avant publication d'un tag de release.
+Le manifeste SHALL déclarer la même version que les métadonnées de version du projet. La version du manifeste SHALL être la source de vérité pour la version publiée avant la création d'un tag de release.
 
-#### Scenario: Lecture du manifeste
-- **WHEN** Home Assistant charge l'intégration
-- **THEN** la version déclarée dans le manifeste vaut `1.0.0`
-
-#### Scenario: Alignement avec le projet
+#### Scenario: Version alignée sur le projet
 - **WHEN** la version du manifeste est comparée à celle déclarée dans la configuration du projet
 - **THEN** les deux valeurs sont identiques
+
+#### Scenario: Lecture de la version publiée
+- **WHEN** Home Assistant charge l'intégration
+- **THEN** la version déclarée dans le manifeste est la version publiée de l'intégration
 
 ### Requirement: Cohérence documentaire de la dépendance
 

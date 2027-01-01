@@ -26,6 +26,22 @@ Lorsque le VTherm n'expose pas de puissance proportionnelle demandée, la détec
 - **WHEN** un cycle de détection s'exécute sur un VTherm qui n'expose pas de puissance proportionnelle
 - **THEN** aucun état n'est modifié et aucune mise à jour n'est publiée
 
+### Requirement: Périmètre des modes HVAC
+
+La détection SHALL s'appliquer aux modes HVAC `heat` et `cool`. Dans tout autre mode, y compris lorsque le mode effectif du VTherm n'est ni `heat` ni `cool`, la détection SHALL être suspendue sans conclure à une panne.
+
+#### Scenario: Mode chauffage
+- **WHEN** le mode HVAC effectif du VTherm vaut `heat`
+- **THEN** les suivis de chauffage et de refroidissement sont évalués
+
+#### Scenario: Mode refroidissement
+- **WHEN** le mode HVAC effectif du VTherm vaut `cool`
+- **THEN** les suivis de chauffage et de refroidissement sont évalués
+
+#### Scenario: Mode hors périmètre
+- **WHEN** le mode HVAC effectif du VTherm vaut `dry`, `fan_only` ou `auto`
+- **THEN** aucun suivi n'est démarré et aucune panne n'est déclarée
+
 ### Requirement: Inhibition par template d'activation
 
 Un template d'activation renseigné SHALL conditionner la détection. Le template SHALL être considéré comme autorisant la détection lorsqu'il rend un booléen vrai, une chaîne parmi `true`, `1`, `yes`, `on` insensible à la casse et aux espaces, ou toute valeur numérique non nulle. Un template vide SHALL signifier que la détection est toujours autorisée.
